@@ -55,7 +55,7 @@ class CraftDraftStore {
     }
   }
 
-  static Future<void> write(CraftDraft draft) {
+  static Future<bool> write(CraftDraft draft) {
     final raw = jsonEncode({
       'step': draft.step,
       'cv': draft.cv.toMap(),
@@ -63,13 +63,14 @@ class CraftDraftStore {
     });
     final write = (_pending ?? Future<void>.value()).then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getString(_key) == raw) return;
-      if (!draft.hasContent && !prefs.containsKey(_key)) return;
+      if (prefs.getString(_key) == raw) return false;
+      if (!draft.hasContent && !prefs.containsKey(_key)) return false;
       final saved = draft.hasContent
           ? await prefs.setString(_key, raw)
           : await prefs.remove(_key);
       if (!saved) throw StateError('Could not write the local CV draft');
       revision.value++;
+      return draft.hasContent;
     });
     final settled = write.then<void>(
       (_) {},

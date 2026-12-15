@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:file_picker/file_picker.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
@@ -43,6 +46,8 @@ class _CraftPdfScreenState extends State<CraftPdfScreen> {
   _DisplayPdf? _display;
   String? _loadingTemplate;
   bool _exporting = false;
+  bool _savedPdf = false;
+  Timer? _exportFeedbackTimer;
   bool _failed = false;
 
   @override
@@ -124,31 +129,67 @@ class _CraftPdfScreenState extends State<CraftPdfScreen> {
     await _render(selection);
   }
 
+  String _pdfFileName() {
+    final name = widget.cv.fullName
+        .trim()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    return '${name.isEmpty ? 'CraftMyCV' : name}-${craftTemplates[_template]}-CV.pdf';
+  }
+
+  @override
+  void dispose() {
+    _exportFeedbackTimer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _savePdf() async {
     final display = _display;
     if (_exporting || _loadingTemplate != null || display == null) return;
-    setState(() => _exporting = true);
+    _exportFeedbackTimer?.cancel();
+    setState(() {
+      _exporting = true;
+      _savedPdf = false;
+    });
     HapticFeedback.lightImpact();
     try {
-      final name = widget.cv.fullName.trim().replaceAll(
-        RegExp(r'[^a-zA-Z0-9]+'),
-        '-',
-      );
-      await Printing.sharePdf(
+      final savedPath = await FilePicker.platform.saveFile(
+        fileName: _pdfFileName(),
         bytes: display.bytes,
-        filename: '${name.isEmpty ? 'CraftMyCV' : name}-CV.pdf',
+        type: FileType.custom,
+        allowedExtensions: const ['pdf'],
       );
+      if (!mounted || savedPath == null || savedPath.isEmpty) return;
+      setState(() => _savedPdf = true);
+      HapticFeedback.selectionClick();
+      _exportFeedbackTimer = Timer(const Duration(milliseconds: 2300), () {
+        if (mounted) setState(() => _savedPdf = false);
+      });
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Could not open the PDF share sheet. Please try again.',
-          ),
+          content: Text('Could not save the PDF. Please try again.'),
         ),
       );
     } finally {
       if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    final display = _display;
+    if (display == null || _exporting || _loadingTemplate != null) return;
+    try {
+      await Printing.sharePdf(bytes: display.bytes, filename: _pdfFileName());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open the share sheet. Please try again.'),
+          ),
+        );
+      }
     }
   }
 
@@ -216,7 +257,16 @@ class _CraftPdfScreenState extends State<CraftPdfScreen> {
             icon: const Icon(Icons.grid_view_rounded, size: 17),
             label: Text(craftTemplates[_template]!),
           ),
-          const SizedBox(width: 8),
+          if (!widget.sample)
+            IconButton(
+              onPressed:
+                  display == null || _exporting || _loadingTemplate != null
+                  ? null
+                  : _sharePdf,
+              icon: const Icon(Icons.ios_share_outlined),
+              tooltip: 'Share PDF',
+            ),
+          const SizedBox(width: 4),
         ],
       ),
       body: _paperHero(
@@ -312,12 +362,28 @@ class _CraftPdfScreenState extends State<CraftPdfScreen> {
                     _exporting || _loadingTemplate != null || display == null
                     ? null
                     : _savePdf,
-                icon: const Icon(Icons.download_outlined),
+                icon: AnimatedSwitcher(
+                  duration: duration,
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: Tween(begin: .8, end: 1.0).animate(animation),
+                    child: child,
+                  ),
+                  child: Icon(
+                    _savedPdf
+                        ? Icons.check_circle_outline
+                        : Icons.download_outlined,
+                    key: ValueKey(_savedPdf),
+                  ),
+                ),
                 label: AnimatedSwitcher(
                   duration: duration,
                   child: Text(
-                    _exporting ? 'Preparing PDF…' : 'Save PDF',
-                    key: ValueKey(_exporting),
+                    _savedPdf
+                        ? 'Saved to Files'
+                        : _exporting
+                        ? 'Saving PDF…'
+                        : 'Save PDF',
+                    key: ValueKey((_savedPdf, _exporting)),
                   ),
                 ),
               ),

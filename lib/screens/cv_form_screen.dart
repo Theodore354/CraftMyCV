@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import '../widgets/craft_brand.dart';
 import '../widgets/craft_entry_sheet.dart';
+import '../widgets/craft_editor_panel.dart';
 import 'craft_pdf_screen.dart';
 import '../services/craft_draft_store.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -59,6 +60,8 @@ class CvFormScreen extends StatefulWidget {
 class _CvFormScreenState extends State<CvFormScreen>
     with WidgetsBindingObserver {
   Timer? _draftTimer;
+  Timer? _savedPillTimer;
+  bool _showSavedPill = false;
   bool _draftChanged = false;
   bool _shownSaveError = false;
   final _formKey = GlobalKey<FormState>();
@@ -102,6 +105,7 @@ class _CvFormScreenState extends State<CvFormScreen>
       skillController.removeListener(_queueCraftDraft);
       _flushCraftDraft();
     }
+    _savedPillTimer?.cancel();
     skillController.dispose();
     super.dispose();
   }
@@ -124,22 +128,32 @@ class _CvFormScreenState extends State<CvFormScreen>
     _draftChanged = false;
     unawaited(
       CraftDraftStore.write(
-        CraftDraft(
-          cv: _craftSnapshot(includePendingSkill: false),
-          step: _craftStep,
-          pendingSkill: skillController.text,
-        ),
-      ).catchError((Object _) {
-        if (!mounted) return;
-        _draftChanged = true;
-        if (_shownSaveError) return;
-        _shownSaveError = true;
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(
-            content: Text('This draft could not be saved on this device.'),
-          ),
-        );
-      }),
+            CraftDraft(
+              cv: _craftSnapshot(includePendingSkill: false),
+              step: _craftStep,
+              pendingSkill: skillController.text,
+            ),
+          )
+          .then<void>((saved) {
+            if (!mounted || !saved) return;
+            _shownSaveError = false;
+            _savedPillTimer?.cancel();
+            setState(() => _showSavedPill = true);
+            _savedPillTimer = Timer(const Duration(milliseconds: 1550), () {
+              if (mounted) setState(() => _showSavedPill = false);
+            });
+          })
+          .catchError((Object _) {
+            if (!mounted) return;
+            _draftChanged = true;
+            if (_shownSaveError) return;
+            _shownSaveError = true;
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              const SnackBar(
+                content: Text('This draft could not be saved on this device.'),
+              ),
+            );
+          }),
     );
   }
 
@@ -959,11 +973,19 @@ class _CvFormScreenState extends State<CvFormScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'STEP ${_craftStep + 1} OF 4',
-                    style: text.labelMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'STEP ${_craftStep + 1} OF 4',
+                          style: text.labelMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      if (widget.persistDraft)
+                        CraftSavedPill(visible: _showSavedPill),
+                    ],
                   ),
                   const SizedBox(height: 13),
                   TweenAnimationBuilder<double>(
@@ -1010,7 +1032,24 @@ class _CvFormScreenState extends State<CvFormScreen>
                       offset: Offset(12 * value * _craftStepDirection, 0),
                       child: child,
                     ),
-                    child: _craftContent(),
+                    child: _craftStep == 0
+                        ? _craftContent()
+                        : CraftEditorPanel(
+                            key: ValueKey(_craftStep),
+                            title: const [
+                              '',
+                              'Experience entries',
+                              'Education entries',
+                              'Skills list',
+                            ][_craftStep],
+                            itemCount: [
+                              0,
+                              workExperience.length,
+                              education.length,
+                              skills.length,
+                            ][_craftStep],
+                            child: _craftContent(),
+                          ),
                   ),
                   const SizedBox(height: 18),
                   DecoratedBox(
