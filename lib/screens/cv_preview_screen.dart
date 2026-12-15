@@ -3,7 +3,6 @@ import 'package:cv_helper_app/models/index.dart';
 import 'package:cv_helper_app/services/pdf_service.dart';
 import 'package:cv_helper_app/screens/templates_screen.dart';
 import 'package:cv_helper_app/services/ai_service.dart';
-import 'package:cv_helper_app/models/polish_profile.dart';
 import 'package:cv_helper_app/screens/results_screen.dart';
 import 'package:cv_helper_app/utils/cv_text_formatter.dart';
 
@@ -59,6 +58,14 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
   }
 
   Future<void> _enhanceWithAi() async {
+    if (const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('AI is disabled in this offline preview.'),
+        ),
+      );
+      return;
+    }
     if (_enhancing) return;
 
     final rawText = cvToPlainText(cv);
@@ -74,10 +81,9 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
     try {
       // Basic default profile – later you could let the user tweak this.
       final profile = PolishProfile(
-        role:
-            cv.workExperience.isNotEmpty
-                ? cv.workExperience.first.jobTitle
-                : 'Graduate',
+        role: cv.workExperience.isNotEmpty
+            ? cv.workExperience.first.jobTitle
+            : 'Graduate',
         industry: 'General/Tech',
         seniority: 'Entry-level',
         tone: 'Concise & professional',
@@ -99,16 +105,15 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder:
-              (_) => ResultsScreen(
-                title: 'AI-Enhanced CV',
-                beforeText: rawText,
-                polishedText: polishedText,
-                resultText:
-                    'Your CV has been polished based on your target role and industry.',
-                allowTemplateExport:
-                    true, // enables "Choose Template & Export" button
-              ),
+          builder: (_) => ResultsScreen(
+            title: 'AI-Enhanced CV',
+            beforeText: rawText,
+            polishedText: polishedText,
+            resultText:
+                'Your CV has been polished based on your target role and industry.',
+            allowTemplateExport:
+                true, // enables "Choose Template & Export" button
+          ),
         ),
       );
     } catch (e) {
@@ -204,7 +209,9 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Review your CV below. You can enhance the wording with AI before choosing a template.',
+                    const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')
+                        ? 'Review your details, choose a template, or open the PDF using the icon above.'
+                        : 'Review your CV below. You can enhance the wording with AI before choosing a template.',
                     style: textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -258,8 +265,9 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
                       child: Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children:
-                            cv.skills.map((s) => Chip(label: Text(s))).toList(),
+                        children: cv.skills
+                            .map((s) => Chip(label: Text(s)))
+                            .toList(),
                       ),
                     ),
                   ),
@@ -304,7 +312,7 @@ class _BottomActions extends StatelessWidget {
             ),
           ],
           border: Border(
-            top: BorderSide(color: scheme.outlineVariant.withOpacity(.5)),
+            top: BorderSide(color: scheme.outlineVariant.withValues(alpha: .5)),
           ),
         ),
         child: Column(
@@ -313,16 +321,23 @@ class _BottomActions extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: enhancing ? null : onEnhance,
-                icon:
-                    enhancing
-                        ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                        : const Icon(Icons.auto_fix_high),
-                label: Text(enhancing ? 'Enhancing…' : 'Enhance with AI'),
+                onPressed:
+                    const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW') ||
+                        enhancing
+                    ? null
+                    : onEnhance,
+                icon: enhancing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_fix_high),
+                label: Text(
+                  const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')
+                      ? 'AI unavailable offline'
+                      : (enhancing ? 'Enhancing…' : 'Enhance with AI'),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -356,7 +371,11 @@ class _BottomActions extends StatelessWidget {
                       elevation: 0,
                       textStyle: const TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    child: const Text('Confirm & Save'),
+                    child: const Text(
+                      bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')
+                          ? 'Choose Template'
+                          : 'Confirm & Save',
+                    ),
                   ),
                 ),
               ],
@@ -396,7 +415,7 @@ class _Section extends StatelessWidget {
               Expanded(
                 child: Container(
                   height: 1,
-                  color: scheme.outlineVariant.withOpacity(.6),
+                  color: scheme.outlineVariant.withValues(alpha: .6),
                 ),
               ),
             ],
@@ -433,7 +452,7 @@ class _BlockCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(.5)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .5)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,21 +477,20 @@ class _BlockCard extends StatelessWidget {
                 if (bullets.isNotEmpty) const SizedBox(height: 8),
                 if (bullets.isNotEmpty)
                   Column(
-                    children:
-                        bullets
-                            .map(
-                              (b) => Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text('•  '),
-                                    Expanded(child: Text(b)),
-                                  ],
-                                ),
-                              ),
-                            )
-                            .toList(),
+                    children: bullets
+                        .map(
+                          (b) => Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('•  '),
+                                Expanded(child: Text(b)),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
                   ),
               ],
             ),
@@ -494,7 +512,7 @@ class _ContactPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: scheme.onPrimary.withOpacity(.12),
+        color: scheme.onPrimary.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -521,8 +539,11 @@ class _InitialsAvatar extends StatelessWidget {
   const _InitialsAvatar({required this.name});
 
   String _initials(String s) {
-    final parts =
-        s.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final parts = s
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '👤';
     final first = parts.first[0];
     final last = parts.length > 1 ? parts.last[0] : '';
@@ -534,7 +555,7 @@ class _InitialsAvatar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return CircleAvatar(
       radius: 22,
-      backgroundColor: scheme.onPrimary.withOpacity(.15),
+      backgroundColor: scheme.onPrimary.withValues(alpha: .15),
       child: Text(
         _initials(name),
         style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w800),

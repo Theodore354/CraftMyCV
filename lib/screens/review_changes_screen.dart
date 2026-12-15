@@ -75,7 +75,7 @@ class _ReviewChangesScreenState extends State<ReviewChangesScreen> {
                     margin: const EdgeInsets.only(top: 4, bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: scheme.surfaceVariant.withOpacity(.4),
+                      color: scheme.surfaceContainerHighest.withValues(alpha: .4),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(s.before.isEmpty ? '—' : s.before),
@@ -86,10 +86,10 @@ class _ReviewChangesScreenState extends State<ReviewChangesScreen> {
                     margin: const EdgeInsets.only(top: 4),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: scheme.primary.withOpacity(.08),
+                      color: scheme.primary.withValues(alpha: .08),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: scheme.primary.withOpacity(.25),
+                        color: scheme.primary.withValues(alpha: .25),
                       ),
                     ),
                     child: Text(s.after.isEmpty ? '—' : s.after),

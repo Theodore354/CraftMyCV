@@ -478,7 +478,7 @@ class _PolishCVScreenState extends State<PolishCVScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _role,
+                    initialValue: _role,
                     decoration: const InputDecoration(labelText: 'Target role'),
                     items:
                         const [
@@ -498,7 +498,7 @@ class _PolishCVScreenState extends State<PolishCVScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _industry,
+                    initialValue: _industry,
                     decoration: const InputDecoration(labelText: 'Industry'),
                     items:
                         const [
@@ -523,7 +523,7 @@ class _PolishCVScreenState extends State<PolishCVScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _seniority,
+                    initialValue: _seniority,
                     decoration: const InputDecoration(labelText: 'Seniority'),
                     items:
                         const ['Entry-level', 'Mid-level', 'Senior', 'Lead']
@@ -538,7 +538,7 @@ class _PolishCVScreenState extends State<PolishCVScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _tone,
+                    initialValue: _tone,
                     decoration: const InputDecoration(labelText: 'Tone'),
                     items:
                         const [

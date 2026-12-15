@@ -173,15 +173,15 @@ class _TemplateCard extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected ? accent.withOpacity(.08) : scheme.surface,
+            color: selected ? accent.withValues(alpha: .08) : scheme.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? accent : scheme.outlineVariant.withOpacity(.6),
+              color: selected ? accent : scheme.outlineVariant.withValues(alpha: .6),
               width: selected ? 1.4 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(.04),
+                color: Colors.black.withValues(alpha: .04),
                 blurRadius: 8,
                 offset: const Offset(0, 3),
               ),
@@ -256,9 +256,9 @@ class _MiniCvPreview extends StatelessWidget {
       height: 92,
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: scheme.surfaceVariant.withOpacity(.5),
+        color: scheme.surfaceContainerHighest.withValues(alpha: .5),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(.5)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +268,7 @@ class _MiniCvPreview extends StatelessWidget {
             height: 10,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: accent.withOpacity(.9),
+              color: accent.withValues(alpha: .9),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -328,9 +328,9 @@ class _TemplatePreviewSheet extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: scheme.surfaceVariant.withOpacity(.45),
+              color: scheme.surfaceContainerHighest.withValues(alpha: .45),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: scheme.outlineVariant.withOpacity(.6)),
+              border: Border.all(color: scheme.outlineVariant.withValues(alpha: .6)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

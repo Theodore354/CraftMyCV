@@ -139,8 +139,6 @@ class _MyCvsScreenState extends State<MyCvsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text("My CVs"),
@@ -275,7 +273,7 @@ class _CvCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 22,
-                backgroundColor: scheme.primary.withOpacity(.12),
+                backgroundColor: scheme.primary.withValues(alpha: .12),
                 child: Text(
                   _initials(title),
                   style: TextStyle(
@@ -376,9 +374,9 @@ class _TemplateBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: scheme.primary.withOpacity(.12),
+        color: scheme.primary.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.primary.withOpacity(.3)),
+        border: Border.all(color: scheme.primary.withValues(alpha: .3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -480,7 +478,7 @@ class _MiniPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: scheme.surfaceVariant.withOpacity(.6),
+        color: scheme.surfaceContainerHighest.withValues(alpha: .6),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -592,7 +590,7 @@ class _ListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.surfaceVariant.withOpacity(.6);
+    final base = Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .6);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       physics: const NeverScrollableScrollPhysics(),

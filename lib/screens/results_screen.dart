@@ -43,6 +43,7 @@ class ResultsScreen extends StatelessWidget {
 
     if (!currentList.contains(_saveText)) {
       await CvStorage.add(_saveText);
+      if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('CV saved successfully.')));
@@ -59,6 +60,7 @@ class ResultsScreen extends StatelessWidget {
       await CvStorage.add(_saveText);
     }
 
+    if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 1)),
       (route) => false,
@@ -74,6 +76,7 @@ class ResultsScreen extends StatelessWidget {
     }
 
     await Clipboard.setData(ClipboardData(text: _saveText));
+    if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Copied to clipboard')));
@@ -140,15 +143,15 @@ class ResultsScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: scheme.primary.withOpacity(.07),
+              color: scheme.primary.withValues(alpha: .07),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: scheme.primary.withOpacity(.15)),
+              border: Border.all(color: scheme.primary.withValues(alpha: .15)),
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: scheme.primary.withOpacity(.12),
+                  backgroundColor: scheme.primary.withValues(alpha: .12),
                   child: Icon(Icons.auto_fix_high, color: scheme.primary),
                 ),
                 const SizedBox(width: 12),
@@ -334,8 +337,8 @@ class _TextCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final bg =
         tone == "after"
-            ? scheme.surfaceVariant.withOpacity(.45)
-            : scheme.surface.withOpacity(.9);
+            ? scheme.surfaceContainerHighest.withValues(alpha: .45)
+            : scheme.surface.withValues(alpha: .9);
 
     return Container(
       width: double.infinity,
@@ -343,7 +346,7 @@ class _TextCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(.6)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: .6)),
       ),
       child: SelectableText(
         text,
@@ -373,9 +376,9 @@ class _BeforeAfterCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: tint.withOpacity(.06),
+            color: tint.withValues(alpha: .06),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: tint.withOpacity(.25)),
+            border: Border.all(color: tint.withValues(alpha: .25)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

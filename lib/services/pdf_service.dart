@@ -1,13 +1,25 @@
 import 'dart:typed_data';
 
 import 'package:cv_helper_app/models/index.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 class PdfService {
+  static Future<pw.Document> _newDocument() async {
+    final regular = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
+    final bold = await rootBundle.load('assets/fonts/NotoSans-Bold.ttf');
+    return pw.Document(
+      theme: pw.ThemeData.withFont(
+        base: pw.Font.ttf(regular),
+        bold: pw.Font.ttf(bold),
+      ),
+    );
+  }
+
   static Future<Uint8List> generatePdf(String cvText) async {
-    final doc = pw.Document();
+    final doc = await _newDocument();
     doc.addPage(
       pw.Page(
         build:
@@ -33,7 +45,7 @@ class PdfService {
     String templateId = "default",
     String title = "Polished CV",
   }) async {
-    final doc = pw.Document();
+    final doc = await _newDocument();
     final style = _textStyle(templateId);
 
     doc.addPage(
@@ -107,7 +119,7 @@ class PdfService {
     CvModel cv, {
     String templateId = "default",
   }) async {
-    final doc = pw.Document();
+    final doc = await _newDocument();
 
     switch (templateId) {
       case "modern_cv":

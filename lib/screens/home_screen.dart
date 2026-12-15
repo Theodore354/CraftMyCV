@@ -5,11 +5,29 @@ import 'cv_polisher_screen.dart';
 import 'my_cvs_screen.dart';
 import 'cover_letter_screen.dart';
 import 'templates_screen.dart';
+import '../widgets/craft_brand.dart';
+import '../models/craft_sample_cv.dart';
+import 'craft_pdf_screen.dart';
+import '../services/craft_draft_store.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   void _go(BuildContext context, Widget screen) {
+    const offlinePreview = bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW');
+    if (offlinePreview && screen is CvFormScreen) {
+      CvFormScreen.openLocal(context);
+      return;
+    }
+    if (offlinePreview &&
+        (screen is MyCvsScreen ||
+            screen is PolishCVScreen ||
+            screen is CoverLetterScreen)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Not connected in this offline preview.')),
+      );
+      return;
+    }
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
@@ -35,10 +53,12 @@ class HomeScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: scheme.outlineVariant.withOpacity(.6)),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: .6),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(.04),
+                color: Colors.black.withValues(alpha: .04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -51,7 +71,7 @@ class HomeScreen extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(.10),
+                  color: accent.withValues(alpha: .10),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon, color: accent, size: 28),
@@ -83,7 +103,7 @@ class HomeScreen extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: accent.withOpacity(.12),
+                              color: accent.withValues(alpha: .12),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -115,7 +135,7 @@ class HomeScreen extends StatelessWidget {
               Icon(
                 Icons.arrow_forward_ios,
                 size: 16,
-                color: scheme.outline.withOpacity(.7),
+                color: scheme.outline.withValues(alpha: .7),
               ),
             ],
           ),
@@ -126,6 +146,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const offlinePreview = bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW');
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -140,8 +161,8 @@ class HomeScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      scheme.primary.withOpacity(.12),
-                      scheme.secondary.withOpacity(.08),
+                      scheme.primary.withValues(alpha: .12),
+                      scheme.secondary.withValues(alpha: .08),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -154,16 +175,21 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            "CV Helper",
-                            style: textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: .2,
+                          if (offlinePreview)
+                            const CraftWordmark()
+                          else
+                            Text(
+                              "CV Helper",
+                              style: textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: .2,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 4),
                           Text(
-                            "Build, polish & export job-ready CVs",
+                            offlinePreview
+                                ? "Build and export a job-ready CV"
+                                : "Build, polish & export job-ready CVs",
                             style: textTheme.bodyMedium?.copyWith(
                               color: scheme.outline,
                             ),
@@ -197,7 +223,7 @@ class HomeScreen extends StatelessWidget {
                     color: scheme.surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: scheme.outlineVariant.withOpacity(.6),
+                      color: scheme.outlineVariant.withValues(alpha: .6),
                     ),
                   ),
                   child: Row(
@@ -209,15 +235,15 @@ class HomeScreen extends StatelessWidget {
                           height: 110,
                           width: 110,
                           fit: BoxFit.cover,
-                          errorBuilder:
-                              (_, __, ___) => Container(
-                                height: 110,
-                                width: 110,
-                                alignment: Alignment.center,
-                                color: scheme.surfaceContainerHighest
-                                    .withOpacity(.6),
-                                child: const Icon(Icons.image_not_supported),
-                              ),
+                          errorBuilder: (_, __, ___) => Container(
+                            height: 110,
+                            width: 110,
+                            alignment: Alignment.center,
+                            color: scheme.surfaceContainerHighest.withValues(
+                              alpha: .6,
+                            ),
+                            child: const Icon(Icons.image_not_supported),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -234,7 +260,9 @@ class HomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              "Create a structured CV, polish an old one with AI, and export using clean templates.",
+                              offlinePreview
+                                  ? "Build a CV and try the templates and PDF export. Cloud and AI features are off in this preview."
+                                  : "Create a structured CV, polish an old one with AI, and export using clean templates.",
                               style: textTheme.bodySmall?.copyWith(
                                 color: scheme.outline,
                                 height: 1.35,
@@ -243,14 +271,27 @@ class HomeScreen extends StatelessWidget {
                             const SizedBox(height: 10),
 
                             SizedBox(
-                              height: 40,
+                              height: offlinePreview ? 50 : 40,
                               child: FilledButton.icon(
-                                onPressed:
-                                    () => _go(context, const CvFormScreen()),
+                                onPressed: () =>
+                                    _go(context, const CvFormScreen()),
                                 icon: const Icon(Icons.add),
-                                label: const Text("Start New CV"),
+                                label: offlinePreview
+                                    ? const _CraftDraftLabel()
+                                    : const Text("Start New CV"),
                               ),
                             ),
+                            if (offlinePreview)
+                              TextButton(
+                                onPressed: () => _go(
+                                  context,
+                                  const CraftPdfScreen(
+                                    cv: craftSampleCv,
+                                    sample: true,
+                                  ),
+                                ),
+                                child: const Text('View sample CV'),
+                              ),
                           ],
                         ),
                       ),
@@ -270,8 +311,9 @@ class HomeScreen extends StatelessWidget {
                       context: context,
                       icon: Icons.description_outlined,
                       title: "Create New CV",
-                      subtitle:
-                          "Start from a guided form and save to the cloud.",
+                      subtitle: offlinePreview
+                          ? "Enter your details and preview your CV."
+                          : "Start from a guided form and save to the cloud.",
                       screen: const CvFormScreen(),
                       accent: scheme.primary,
                       recommended: true,
@@ -318,4 +360,18 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CraftDraftLabel extends StatelessWidget {
+  const _CraftDraftLabel();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: CraftDraftStore.revision,
+    builder: (_, __, ___) => FutureBuilder<CraftDraft?>(
+      future: CraftDraftStore.read(),
+      builder: (_, snapshot) =>
+          Text(snapshot.data == null ? 'Start New CV' : 'Continue your CV'),
+    ),
+  );
 }

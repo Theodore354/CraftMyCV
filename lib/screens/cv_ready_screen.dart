@@ -3,6 +3,7 @@ import 'package:printing/printing.dart';
 import 'package:cv_helper_app/models/index.dart';
 import 'package:cv_helper_app/services/pdf_service.dart';
 import 'package:cv_helper_app/screens/my_cvs_screen.dart';
+import 'package:cv_helper_app/screens/home_screen.dart';
 
 class CvReadyScreen extends StatelessWidget {
   final CvModel cv;
@@ -37,7 +38,7 @@ class CvReadyScreen extends StatelessWidget {
               width: 84,
               height: 84,
               decoration: BoxDecoration(
-                color: scheme.primary.withOpacity(.12),
+                color: scheme.primary.withValues(alpha: .12),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -50,7 +51,9 @@ class CvReadyScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             Text(
-              "Your CV is Ready!",
+              const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')
+                  ? 'Your CV preview is ready'
+                  : 'Your CV is Ready!',
               style: textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
@@ -70,7 +73,7 @@ class CvReadyScreen extends StatelessWidget {
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: scheme.outlineVariant.withOpacity(.6)),
+                side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .6)),
               ),
               child: SizedBox(
                 height: 230,
@@ -85,7 +88,7 @@ class CvReadyScreen extends StatelessWidget {
                         height: 14,
                         width: 130,
                         decoration: BoxDecoration(
-                          color: scheme.primary.withOpacity(.9),
+                          color: scheme.primary.withValues(alpha: .9),
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),
@@ -187,7 +190,9 @@ class CvReadyScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.pushAndRemoveUntil(
                     context,
-                    MaterialPageRoute(builder: (_) => const MyCvsScreen()),
+                    MaterialPageRoute(builder: (_) => const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')
+                      ? const HomeScreen()
+                      : const MyCvsScreen()),
                     (r) => r.isFirst,
                   );
                 },

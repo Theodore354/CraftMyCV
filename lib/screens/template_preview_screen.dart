@@ -39,7 +39,7 @@ class TemplatePreviewScreen extends StatelessWidget {
         canChangeOrientation: false,
         allowPrinting: true,
         allowSharing: true,
-        pdfFileName: "${cv.fullName}_${templateId}.pdf",
+        pdfFileName: "${cv.fullName}_$templateId.pdf",
       ),
       bottomNavigationBar: SafeArea(
         top: false,
