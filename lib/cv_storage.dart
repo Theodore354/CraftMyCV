@@ -64,10 +64,14 @@ class CvStorage {
     savedCvs.value = trimmed;
   }
 
+  static void forgetLoaded() => savedCvs.value = const <String>[];
+
   /// Clear drafts for this user.
   static Future<void> clear({String? uid}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_key(uid));
+    if (!await prefs.remove(_key(uid))) {
+      throw StateError('Could not clear cached CVs');
+    }
     savedCvs.value = const <String>[];
   }
 }

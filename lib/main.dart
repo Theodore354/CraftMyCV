@@ -82,8 +82,7 @@ class AuthWrapper extends StatelessWidget {
           return const MainScreen();
         }
 
-        // Logged out → clear cached drafts & show login
-        CvStorage.clear();
+        // Signed out: drop only the in-memory account view, not guest drafts.
         return const LoginScreen();
       },
     );

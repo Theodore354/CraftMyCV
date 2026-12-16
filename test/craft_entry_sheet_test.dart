@@ -38,9 +38,13 @@ void main() {
         );
         await tester.tap(find.text('Open sheet'));
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byType(CupertinoSwitch));
+        await tester.pumpAndSettle();
         await tester.tap(find.byType(CupertinoSwitch));
         await tester.pumpAndSettle();
         if (education) {
+          await tester.ensureVisible(find.text('Expected graduation'));
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Expected graduation'));
           await tester.pumpAndSettle();
           expect(find.byType(CupertinoDatePicker), findsOneWidget);

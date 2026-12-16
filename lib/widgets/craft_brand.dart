@@ -64,6 +64,30 @@ final craftLightTheme = ThemeData(
   ),
 );
 
+InputDecoration craftFieldDecoration(
+  BuildContext context,
+  String label, {
+  String? hint,
+  Widget? suffixIcon,
+}) {
+  final colors = Theme.of(context).colorScheme;
+  final shape = OutlineInputBorder(borderRadius: BorderRadius.circular(12));
+  return InputDecoration(
+    labelText: label,
+    hintText: hint,
+    suffixIcon: suffixIcon,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+    border: shape,
+    enabledBorder: shape.copyWith(
+      borderSide: BorderSide(color: colors.outline.withValues(alpha: .66)),
+    ),
+    focusedBorder: shape.copyWith(
+      borderSide: BorderSide(color: colors.primary, width: 2),
+    ),
+  );
+}
+
 class CraftWordmark extends StatelessWidget {
   const CraftWordmark({super.key, this.titleSize = 17});
   final double titleSize;
@@ -95,41 +119,44 @@ class _CvMark extends CustomPainter {
   const _CvMark();
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = craftAqua;
+    const navy = Color(0xFF0F172A);
+    const aqua = Color(0xFF5EEAD4);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(9)),
-      p,
+      Paint()..color = navy,
     );
-    p
-      ..color = craftMidnight
-      ..strokeWidth = 1.8
+    canvas.save();
+    canvas.scale(size.width / 108, size.height / 108);
+    final stroke = Paint()
+      ..color = aqua
+      ..strokeWidth = 5.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
     canvas.drawPath(
       Path()
-        ..moveTo(9, 8)
-        ..lineTo(19, 8)
-        ..lineTo(23, 12)
-        ..lineTo(23, 24)
-        ..lineTo(9, 24)
-        ..close(),
-      p,
+        ..moveTo(54, 82)
+        ..lineTo(33, 82)
+        ..lineTo(30, 79)
+        ..lineTo(30, 29)
+        ..lineTo(33, 26)
+        ..lineTo(59, 26)
+        ..lineTo(75, 42)
+        ..lineTo(75, 51)
+        ..moveTo(59, 26)
+        ..lineTo(59, 40)
+        ..lineTo(61, 42)
+        ..lineTo(75, 42)
+        ..moveTo(41, 51)
+        ..lineTo(60, 51)
+        ..moveTo(41, 62)
+        ..lineTo(50, 62)
+        ..moveTo(58, 68)
+        ..lineTo(67, 77)
+        ..lineTo(86, 58),
+      stroke,
     );
-    canvas.drawPath(
-      Path()
-        ..moveTo(19, 8)
-        ..lineTo(19, 12)
-        ..lineTo(23, 12),
-      p,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(12.5, 17.5)
-        ..lineTo(15, 20)
-        ..lineTo(19.5, 15.5),
-      p,
-    );
+    canvas.restore();
   }
 
   @override

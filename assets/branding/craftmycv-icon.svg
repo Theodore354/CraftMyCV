@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-labelledby="title">
+  <title id="title">Craft My CV</title>
+  <path fill="#0F172A" d="M0 0h108v108H0z"/>
+  <g fill="none" stroke="#5EEAD4" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54,82 L33,82 L30,79 L30,29 L33,26 L59,26 L75,42 L75,51"/>
+    <path d="M59,26 L59,40 L61,42 L75,42"/>
+    <path d="M41,51 L60,51"/>
+    <path d="M41,62 L50,62"/>
+    <path d="M58,68 L67,77 L86,58"/>
+  </g>
+</svg>

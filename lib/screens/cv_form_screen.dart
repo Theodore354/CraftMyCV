@@ -784,19 +784,50 @@ class _CvFormScreenState extends State<CvFormScreen>
     ValueChanged<String> onChanged, {
     String? Function(String?)? validator,
     TextInputType? keyboard,
+    String? hint,
+    bool last = false,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
-      child: TextFormField(
-        initialValue: value,
-        onChanged: (next) {
-          onChanged(next);
-          _queueCraftDraft();
-        },
-        validator: validator,
-        keyboardType: keyboard,
-        textInputAction: TextInputAction.next,
-        decoration: InputDecoration(labelText: label),
+    return TextFormField(
+      initialValue: value,
+      onChanged: (next) {
+        onChanged(next);
+        _queueCraftDraft();
+      },
+      validator: validator,
+      keyboardType: keyboard,
+      textInputAction: last ? TextInputAction.done : TextInputAction.next,
+      onFieldSubmitted: last ? (_) => FocusScope.of(context).unfocus() : null,
+      scrollPadding: const EdgeInsets.all(32),
+      autocorrect: keyboard != TextInputType.emailAddress,
+      decoration: craftFieldDecoration(context, label, hint: hint),
+    );
+  }
+
+  Widget _contactGroup(String label, List<Widget> fields) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outline.withValues(alpha: .23)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            ...fields,
+          ],
+        ),
       ),
     );
   }
@@ -807,33 +838,47 @@ class _CvFormScreenState extends State<CvFormScreen>
         return Form(
           key: _contactKey,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
             children: [
-              _craftField(
-                'Full name',
-                fullName,
-                (v) => fullName = v,
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Enter your name' : null,
-              ),
-              _craftField(
-                'Email',
-                email,
-                (v) => email = v,
-                keyboard: TextInputType.emailAddress,
-                validator: (v) =>
-                    RegExp(
-                      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                    ).hasMatch(v?.trim() ?? '')
-                    ? null
-                    : 'Enter a valid email address',
-              ),
-              _craftField('Location (optional)', location, (v) => location = v),
-              _craftField(
-                'Phone (optional)',
-                phone,
-                (v) => phone = v,
-                keyboard: TextInputType.phone,
-              ),
+              _contactGroup('Required', [
+                _craftField(
+                  'Full name',
+                  fullName,
+                  (v) => fullName = v,
+                  hint: 'As you want it on your CV',
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? 'Enter your name' : null,
+                ),
+                _craftField(
+                  'Email',
+                  email,
+                  (v) => email = v,
+                  keyboard: TextInputType.emailAddress,
+                  hint: 'you@example.com',
+                  validator: (v) =>
+                      RegExp(
+                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                      ).hasMatch(v?.trim() ?? '')
+                      ? null
+                      : 'Enter a valid email address',
+                ),
+              ]),
+              _contactGroup('Optional', [
+                _craftField(
+                  'Location (optional)',
+                  location,
+                  (v) => location = v,
+                  hint: 'City and country',
+                ),
+                _craftField(
+                  'Phone (optional)',
+                  phone,
+                  (v) => phone = v,
+                  keyboard: TextInputType.phone,
+                  last: true,
+                ),
+              ]),
             ],
           ),
         );
@@ -890,9 +935,10 @@ class _CvFormScreenState extends State<CvFormScreen>
               controller: skillController,
               textInputAction: TextInputAction.done,
               onSubmitted: _addCraftSkill,
-              decoration: InputDecoration(
-                labelText: 'Skill',
-                hintText: 'e.g. Microsoft Excel',
+              decoration: craftFieldDecoration(
+                context,
+                'Skill',
+                hint: 'e.g. Microsoft Excel',
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.add),
                   tooltip: 'Add skill',
@@ -975,6 +1021,7 @@ class _CvFormScreenState extends State<CvFormScreen>
     ];
     final text = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: AppBar(
         title: const CraftWordmark(),
@@ -1034,7 +1081,7 @@ class _CvFormScreenState extends State<CvFormScreen>
                       semanticsLabel: 'Editor progress',
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: keyboardOpen ? 16 : 24),
                   Text(
                     headings[_craftStep],
                     style: text.headlineSmall?.copyWith(
@@ -1078,36 +1125,37 @@ class _CvFormScreenState extends State<CvFormScreen>
                             child: _craftContent(),
                           ),
                   ),
-                  const SizedBox(height: 18),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'First CV tip',
-                            style: text.labelLarge?.copyWith(
-                              color: colors.primary,
+                  const SizedBox(height: 16),
+                  if (!keyboardOpen)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'First CV tip',
+                              style: text.labelLarge?.copyWith(
+                                color: colors.primary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(tips[_craftStep], style: text.bodyMedium),
-                          const SizedBox(height: 8),
-                          Text(
-                            examples[_craftStep],
-                            style: text.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
+                            const SizedBox(height: 6),
+                            Text(tips[_craftStep], style: text.bodyMedium),
+                            const SizedBox(height: 8),
+                            Text(
+                              examples[_craftStep],
+                              style: text.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

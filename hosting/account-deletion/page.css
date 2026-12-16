@@ -1,0 +1,20 @@
+:root { color-scheme: light dark; font: 100%/1.6 system-ui, sans-serif; }
+body { margin: 0; padding: clamp(1rem, 5vw, 4rem); }
+main { max-width: 36rem; margin: 0 auto; }
+.brand { font-weight: 750; color: light-dark(#075e57, #5eead4); }
+h1 { line-height: 1.15; font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -.04em; }
+fieldset { min-width: 0; border: 0; padding: 0; }
+label:not(.confirmation) { display: block; font-weight: 650; margin: .9rem 0 .25rem; }
+input[type="email"], input[type="password"] {
+  box-sizing: border-box; width: 100%; font: inherit; padding: .7rem .8rem;
+  border: 1px solid light-dark(#82909c, #8494a6); border-radius: .6rem;
+}
+.confirmation { display: flex; align-items: start; gap: .6rem; margin: 1.2rem 0; }
+input[type="checkbox"] { inline-size: 1.25rem; block-size: 1.25rem; flex-shrink: 0; }
+button {
+  background: light-dark(#972b39, #ffb4bd); color: light-dark(#fff, #3f0912);
+  border: 0; border-radius: .6rem; padding: .8rem 1rem; font: inherit;
+  font-weight: 700; min-height: 44px;
+}
+button:disabled { opacity: .6; }
+:focus-visible { outline: 3px solid light-dark(#075e57, #5eead4); outline-offset: 3px; }

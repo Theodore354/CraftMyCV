@@ -13,6 +13,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { authorizeAi } from "./ai_access";
+import { prepareAiRequest } from "./ai_provider";
 
 initializeApp();
 
@@ -29,6 +30,8 @@ async function consumeDailyAllowance(uid: string): Promise<boolean> {
   const day = new Date().toISOString().slice(0, 10);
   const ref = db.collection("privateAiQuota").doc(uid);
   return db.runTransaction(async (tx) => {
+    const deletion = await tx.get(db.collection("privateAccountDeletion").doc(uid));
+    if (deletion.exists) return false;
     const current = await tx.get(ref);
     const data = current.data();
     const used = data?.day === day && Number.isInteger(data?.used)
@@ -62,14 +65,14 @@ setGlobalOptions({
 });
 
 /** ===== Secret (OpenAI API key) ===== */
-const OPENAI_API_KEY = defineSecret("OPENAI_API_KEY");
+const AI_API_KEY = defineSecret("CRAFTMYCV_AI_API_KEY");
 
 /* =======================================================================
  * 1) draftChanges  — CV polishing (used by PolishCVScreen)
  * =======================================================================
  */
 export const draftChanges = onRequest(
-  { cors: true, secrets: [OPENAI_API_KEY] },
+  { cors: true, secrets: [AI_API_KEY] },
   async (req, res): Promise<void> => {
     // CORS preflight
     if (req.method === "OPTIONS") {
@@ -107,7 +110,7 @@ export const draftChanges = onRequest(
         res.status(access.status).json({ error: access.error });
         return;
       }
-      const apiKey = OPENAI_API_KEY.value();
+      const apiKey = AI_API_KEY.value();
       if (!apiKey) {
         res.status(503).json({ error: "AI unavailable" });
         return;
@@ -146,31 +149,24 @@ No extra text, no markdown, no comments.
         instruction,
       };
 
-      const body = {
-        model: "gpt-4o-mini",
-        temperature: 0.2,
-        max_completion_tokens: 1200,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: JSON.stringify(userPayload),
-          },
-        ],
-      };
-
-      const response = await fetch(
-        "https://api.openai.com/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-        }
+      const outbound = prepareAiRequest(
+        process.env.CRAFTMYCV_AI_PROVIDER,
+        systemPrompt,
+        userPayload
       );
+      if (!outbound) {
+        res.status(503).json({ error: "AI provider is not configured" });
+        return;
+      }
+      const response = await fetch(outbound.url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify(outbound.payload),
+      });
 
       if (!response.ok) {
         logger.error("AI provider request failed (draftChanges)", {status: response.status});
@@ -221,7 +217,7 @@ No extra text, no markdown, no comments.
  * =======================================================================
  */
 export const generateCoverLetter = onRequest(
-  { cors: true, secrets: [OPENAI_API_KEY] },
+  { cors: true, secrets: [AI_API_KEY] },
   async (req, res): Promise<void> => {
     // CORS preflight
     if (req.method === "OPTIONS") {
@@ -257,7 +253,7 @@ export const generateCoverLetter = onRequest(
         res.status(access.status).json({ error: access.error });
         return;
       }
-      const apiKey = OPENAI_API_KEY.value();
+      const apiKey = AI_API_KEY.value();
       if (!apiKey) {
         res.status(503).json({ error: "AI unavailable" });
         return;
@@ -288,31 +284,24 @@ You MUST respond with ONLY valid JSON in this shape:
         description,
       };
 
-      const body = {
-        model: "gpt-4o-mini",
-        temperature: 0.3,
-        max_completion_tokens: 1200,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: JSON.stringify(userPayload),
-          },
-        ],
-      };
-
-      const response = await fetch(
-        "https://api.openai.com/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(body),
-        }
+      const outbound = prepareAiRequest(
+        process.env.CRAFTMYCV_AI_PROVIDER,
+        systemPrompt,
+        userPayload
       );
+      if (!outbound) {
+        res.status(503).json({ error: "AI provider is not configured" });
+        return;
+      }
+      const response = await fetch(outbound.url, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify(outbound.payload),
+      });
 
       if (!response.ok) {
         logger.error("AI provider request failed (generateCoverLetter)", {status: response.status});
@@ -355,3 +344,5 @@ You MUST respond with ONLY valid JSON in this shape:
     }
   }
 );
+
+export { deleteAccount } from "./delete_account_endpoint";

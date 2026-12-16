@@ -1,3 +1,4 @@
+import '../utils/cv_bullets.dart';
 import 'dart:typed_data';
 
 import 'package:cv_helper_app/models/index.dart';
@@ -22,11 +23,10 @@ class PdfService {
     final doc = await _newDocument();
     doc.addPage(
       pw.Page(
-        build:
-            (context) => pw.Padding(
-              padding: const pw.EdgeInsets.all(24),
-              child: pw.Text(cvText, style: const pw.TextStyle(fontSize: 14)),
-            ),
+        build: (context) => pw.Padding(
+          padding: const pw.EdgeInsets.all(24),
+          child: pw.Text(cvText, style: const pw.TextStyle(fontSize: 14)),
+        ),
       ),
     );
     return doc.save();
@@ -52,47 +52,46 @@ class PdfService {
       pw.MultiPage(
         pageFormat: pdf.PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(24),
-        build:
-            (ctx) => [
-              // header strip
-              pw.Container(
-                padding: const pw.EdgeInsets.all(14),
-                decoration: pw.BoxDecoration(
-                  color: style.bg,
-                  borderRadius: pw.BorderRadius.circular(8),
+        build: (ctx) => [
+          // header strip
+          pw.Container(
+            padding: const pw.EdgeInsets.all(14),
+            decoration: pw.BoxDecoration(
+              color: style.bg,
+              borderRadius: pw.BorderRadius.circular(8),
+            ),
+            child: pw.Row(
+              children: [
+                pw.Container(
+                  width: 6,
+                  height: 42,
+                  decoration: pw.BoxDecoration(
+                    color: style.accent,
+                    borderRadius: pw.BorderRadius.circular(999),
+                  ),
                 ),
-                child: pw.Row(
-                  children: [
-                    pw.Container(
-                      width: 6,
-                      height: 42,
-                      decoration: pw.BoxDecoration(
-                        color: style.accent,
-                        borderRadius: pw.BorderRadius.circular(999),
-                      ),
-                    ),
-                    pw.SizedBox(width: 10),
-                    pw.Text(
-                      title,
-                      style: pw.TextStyle(
-                        fontSize: 18,
-                        fontWeight: pw.FontWeight.bold,
-                        color: style.textColor,
-                      ),
-                    ),
-                  ],
+                pw.SizedBox(width: 10),
+                pw.Text(
+                  title,
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                    color: style.textColor,
+                  ),
                 ),
-              ),
-              pw.SizedBox(height: 12),
-              pw.Text(
-                text,
-                style: pw.TextStyle(
-                  fontSize: 12.5,
-                  height: 1.4,
-                  color: pdf.PdfColors.black,
-                ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text(
+            text,
+            style: pw.TextStyle(
+              fontSize: 12.5,
+              height: 1.4,
+              color: pdf.PdfColors.black,
+            ),
+          ),
+        ],
       ),
     );
 
@@ -155,18 +154,17 @@ class PdfService {
     return pw.MultiPage(
       pageFormat: pdf.PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(24),
-      build:
-          (ctx) => [
-            _headerBlock(
-              cv,
-              bg: pdf.PdfColors.grey200,
-              accent: pdf.PdfColors.blueGrey900,
-            ),
-            pw.SizedBox(height: 12),
-            _workSection(cv, accent: pdf.PdfColors.blueGrey900),
-            _eduSection(cv, accent: pdf.PdfColors.blueGrey900),
-            _skillsSection(cv, accent: pdf.PdfColors.blueGrey900),
-          ],
+      build: (ctx) => [
+        _headerBlock(
+          cv,
+          bg: pdf.PdfColors.grey200,
+          accent: pdf.PdfColors.blueGrey900,
+        ),
+        pw.SizedBox(height: 12),
+        _workSection(cv, accent: pdf.PdfColors.blueGrey900),
+        _eduSection(cv, accent: pdf.PdfColors.blueGrey900),
+        _skillsSection(cv, accent: pdf.PdfColors.blueGrey900),
+      ],
     );
   }
 
@@ -177,57 +175,56 @@ class PdfService {
     return pw.MultiPage(
       pageFormat: pdf.PdfPageFormat.a4,
       margin: const pw.EdgeInsets.all(24),
-      build:
-          (ctx) => [
-            pw.Container(
-              padding: const pw.EdgeInsets.all(16),
-              decoration: pw.BoxDecoration(
-                gradient: pw.LinearGradient(
-                  colors: [pdf.PdfColors.blue700, pdf.PdfColors.blue300],
+      build: (ctx) => [
+        pw.Container(
+          padding: const pw.EdgeInsets.all(16),
+          decoration: pw.BoxDecoration(
+            gradient: pw.LinearGradient(
+              colors: [pdf.PdfColors.blue700, pdf.PdfColors.blue300],
+            ),
+            borderRadius: pw.BorderRadius.circular(10),
+          ),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                cv.fullName.isEmpty ? "Your Name" : cv.fullName,
+                style: pw.TextStyle(
+                  fontSize: 22,
+                  fontWeight: pw.FontWeight.bold,
+                  color: pdf.PdfColors.white,
                 ),
-                borderRadius: pw.BorderRadius.circular(10),
               ),
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
+              pw.SizedBox(height: 6),
+              pw.Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
-                  pw.Text(
-                    cv.fullName.isEmpty ? "Your Name" : cv.fullName,
-                    style: pw.TextStyle(
-                      fontSize: 22,
-                      fontWeight: pw.FontWeight.bold,
-                      color: pdf.PdfColors.white,
+                  if (cv.email.isNotEmpty)
+                    pw.Text(
+                      cv.email,
+                      style: const pw.TextStyle(color: pdf.PdfColors.white),
                     ),
-                  ),
-                  pw.SizedBox(height: 6),
-                  pw.Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      if (cv.email.isNotEmpty)
-                        pw.Text(
-                          cv.email,
-                          style: const pw.TextStyle(color: pdf.PdfColors.white),
-                        ),
-                      if (cv.phone.isNotEmpty)
-                        pw.Text(
-                          "• ${cv.phone}",
-                          style: const pw.TextStyle(color: pdf.PdfColors.white),
-                        ),
-                      if (cv.location.isNotEmpty)
-                        pw.Text(
-                          "• ${cv.location}",
-                          style: const pw.TextStyle(color: pdf.PdfColors.white),
-                        ),
-                    ],
-                  ),
+                  if (cv.phone.isNotEmpty)
+                    pw.Text(
+                      "• ${cv.phone}",
+                      style: const pw.TextStyle(color: pdf.PdfColors.white),
+                    ),
+                  if (cv.location.isNotEmpty)
+                    pw.Text(
+                      "• ${cv.location}",
+                      style: const pw.TextStyle(color: pdf.PdfColors.white),
+                    ),
                 ],
               ),
-            ),
-            pw.SizedBox(height: 14),
-            _workSection(cv, accent: accent),
-            _eduSection(cv, accent: accent),
-            _skillsSection(cv, accent: accent),
-          ],
+            ],
+          ),
+        ),
+        pw.SizedBox(height: 14),
+        _workSection(cv, accent: accent),
+        _eduSection(cv, accent: accent),
+        _skillsSection(cv, accent: accent),
+      ],
     );
   }
 
@@ -236,29 +233,25 @@ class PdfService {
     return pw.MultiPage(
       pageFormat: pdf.PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 24),
-      build:
-          (ctx) => [
-            pw.Text(
-              cv.fullName.isEmpty ? "Your Name" : cv.fullName,
-              style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
-            ),
-            pw.SizedBox(height: 6),
-            pw.Text(
-              [
-                cv.email,
-                cv.phone,
-                cv.location,
-              ].where((e) => e.trim().isNotEmpty).join(" • "),
-              style: const pw.TextStyle(
-                color: pdf.PdfColors.grey700,
-                fontSize: 11,
-              ),
-            ),
-            pw.SizedBox(height: 14),
-            _workSection(cv, accent: pdf.PdfColors.black),
-            _eduSection(cv, accent: pdf.PdfColors.black),
-            _skillsSection(cv, accent: pdf.PdfColors.black),
-          ],
+      build: (ctx) => [
+        pw.Text(
+          cv.fullName.isEmpty ? "Your Name" : cv.fullName,
+          style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 6),
+        pw.Text(
+          [
+            cv.email,
+            cv.phone,
+            cv.location,
+          ].where((e) => e.trim().isNotEmpty).join(" • "),
+          style: const pw.TextStyle(color: pdf.PdfColors.grey700, fontSize: 11),
+        ),
+        pw.SizedBox(height: 14),
+        _workSection(cv, accent: pdf.PdfColors.black),
+        _eduSection(cv, accent: pdf.PdfColors.black),
+        _skillsSection(cv, accent: pdf.PdfColors.black),
+      ],
     );
   }
 
@@ -316,7 +309,10 @@ class PdfService {
     padding: const pw.EdgeInsets.only(bottom: 3),
     child: pw.Row(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [pw.Text('•  '), pw.Expanded(child: pw.Text(text))],
+      children: [
+        pw.Text('•  '),
+        pw.Expanded(child: pw.Text(text)),
+      ],
     ),
   );
 
@@ -327,7 +323,7 @@ class PdfService {
       children: [
         _sectionTitle('Work Experience', accent),
         ...cv.workExperience.map((w) {
-          final bullets = _splitBullets(w.responsibilities);
+          final bullets = splitCvBullets(w.responsibilities);
           return pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 10),
             child: pw.Column(
@@ -362,7 +358,7 @@ class PdfService {
       children: [
         _sectionTitle('Education', accent),
         ...cv.education.map((e) {
-          final bullets = _splitBullets(e.description);
+          final bullets = splitCvBullets(e.description);
           return pw.Padding(
             padding: const pw.EdgeInsets.only(bottom: 10),
             child: pw.Column(
@@ -399,36 +395,24 @@ class PdfService {
         pw.Wrap(
           spacing: 8,
           runSpacing: 8,
-          children:
-              cv.skills
-                  .map(
-                    (s) => pw.Container(
-                      padding: const pw.EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: pw.BoxDecoration(
-                        border: pw.Border.all(color: pdf.PdfColors.grey400),
-                        borderRadius: pw.BorderRadius.circular(6),
-                      ),
-                      child: pw.Text(s),
-                    ),
-                  )
-                  .toList(),
+          children: cv.skills
+              .map(
+                (s) => pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: pdf.PdfColors.grey400),
+                    borderRadius: pw.BorderRadius.circular(6),
+                  ),
+                  child: pw.Text(s),
+                ),
+              )
+              .toList(),
         ),
       ],
     );
-  }
-
-  static List<String> _splitBullets(String? text) {
-    if (text == null) return const [];
-    final raw = text.trim();
-    if (raw.isEmpty) return const [];
-    return raw
-        .split(RegExp(r'[\n;]+'))
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
   }
 
   // ============================================================
