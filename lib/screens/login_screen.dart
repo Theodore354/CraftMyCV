@@ -6,7 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.accountServiceAvailable = true});
+
+  final bool accountServiceAvailable;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -24,7 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _loadLastEmail();
+    if (widget.accountServiceAvailable) _loadLastEmail();
   }
 
   @override
@@ -121,6 +123,28 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+
+    if (!widget.accountServiceAvailable) {
+      return Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 42),
+            children: [
+              Text('Sign-in is unavailable', style: textTheme.headlineMedium),
+              const SizedBox(height: 12),
+              const Text(
+                'Cloud saving is unavailable right now. You can still build and export a CV on this device.',
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _continueAsGuest,
+                child: const Text('Continue without an account'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(

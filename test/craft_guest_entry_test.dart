@@ -45,6 +45,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect((await CraftDraftStore.read())?.cv.fullName, 'Guest Applicant');
+    expect(await CraftDraftStore.read(uid: 'signed-in-user'), isNull);
 
     // Recreate the application with the same device-local store.
     await tester.pumpWidget(const SizedBox.shrink());

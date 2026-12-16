@@ -15,27 +15,14 @@ class _ReviewChangesScreenState extends State<ReviewChangesScreen> {
   @override
   void initState() {
     super.initState();
-    items = widget.suggestions;
+    items = List.of(widget.suggestions);
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Review Changes'),
-        actions: [
-          TextButton(
-            onPressed:
-                () => setState(
-                  () =>
-                      items =
-                          items.map((e) => e.copyWith(accepted: true)).toList(),
-                ),
-            child: const Text('Accept all'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Review Changes')),
       body: ListView.separated(
         padding: const EdgeInsets.all(12),
         itemCount: items.length,
@@ -59,12 +46,14 @@ class _ReviewChangesScreenState extends State<ReviewChangesScreen> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      Switch(
-                        value: s.accepted,
-                        onChanged:
-                            (v) => setState(
-                              () => items[i] = s.copyWith(accepted: v),
-                            ),
+                      Semantics(
+                        label: 'Accept edit ${i + 1}',
+                        child: Switch(
+                          value: s.accepted,
+                          onChanged: (v) => setState(
+                            () => items[i] = s.copyWith(accepted: v),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -75,7 +64,9 @@ class _ReviewChangesScreenState extends State<ReviewChangesScreen> {
                     margin: const EdgeInsets.only(top: 4, bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest.withValues(alpha: .4),
+                      color: scheme.surfaceContainerHighest.withValues(
+                        alpha: .4,
+                      ),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(s.before.isEmpty ? '—' : s.before),

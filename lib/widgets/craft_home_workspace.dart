@@ -14,10 +14,12 @@ const _onHero = Color(0xFFF2FAFA);
 class CraftHomeWorkspace extends StatefulWidget {
   const CraftHomeWorkspace({
     super.key,
+    this.uid,
     required this.onDraft,
     required this.onExample,
     required this.onTemplates,
   });
+  final String? uid;
   final VoidCallback onDraft, onExample, onTemplates;
   @override
   State<CraftHomeWorkspace> createState() => _CraftHomeWorkspaceState();
@@ -31,14 +33,14 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
   @override
   void initState() {
     super.initState();
-    _draft = CraftDraftStore.read();
+    _draft = CraftDraftStore.read(uid: widget.uid);
     CraftDraftStore.revision.addListener(_refresh);
   }
 
   void _refresh() {
     _dismiss?.cancel();
     setState(() {
-      _draft = CraftDraftStore.read();
+      _draft = CraftDraftStore.read(uid: widget.uid);
       _saved = true;
     });
     _dismiss = Timer(const Duration(milliseconds: 1900), () {
@@ -225,7 +227,11 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
                       _WorkspaceButton(
                         onPressed: error
                             ? () {
-                                setState(() => _draft = CraftDraftStore.read());
+                                setState(
+                                  () => _draft = CraftDraftStore.read(
+                                    uid: widget.uid,
+                                  ),
+                                );
                               }
                             : widget.onDraft,
                         title: error
@@ -354,8 +360,9 @@ class _CompletionRing extends StatelessWidget {
                 child: Text(
                   '$progress%',
                   maxLines: 1,
-                  textScaler: MediaQuery.textScalerOf(context)
-                      .clamp(maxScaleFactor: 1.4),
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.4),
                   style: const TextStyle(
                     color: _onHero,
                     fontWeight: FontWeight.w800,

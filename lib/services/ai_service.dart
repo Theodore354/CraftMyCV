@@ -1,170 +1,137 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:cv_helper_app/models/change_suggestion.dart';
-import 'package:cv_helper_app/models/polish_profile.dart';
+import '../models/change_suggestion.dart';
+import '../models/polish_profile.dart';
+
+class AiUnavailableException implements Exception {
+  const AiUnavailableException(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
 
 class AiService {
-  /// Toggle this to true if you ever want to test the UI
-  /// without calling the backend / OpenAI.
-  static const bool useMock = false;
+  static const _enabled = bool.fromEnvironment('CRAFTMYCV_ENABLE_AI');
+  static const _offline = bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW');
+  static const _polishUrl = String.fromEnvironment('CRAFTMYCV_POLISH_URL');
+  static const _coverUrl = String.fromEnvironment('CRAFTMYCV_COVER_LETTER_URL');
 
-  /// 🔗 Deployed Firebase Function URL for CV polishing (draftChanges).
-  ///
-  /// Make sure this matches the Function URL from your Firebase deploy logs.
-  static const String _draftChangesEndpoint =
-      'https://draftchanges-5el5km2x5q-uc.a.run.app';
+  static Uri? _endpoint(String value) {
+    final uri = Uri.tryParse(value);
+    if (!_enabled ||
+        _offline ||
+        uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return null;
+    }
+    return uri;
+  }
 
-  /// 🔗 Deployed Firebase Function URL for cover letter generation.
-  ///
-  /// 👉 UPDATE THIS to the real URL shown after:
-  ///     firebase deploy --only functions:generateCoverLetter
-  static const String _coverLetterEndpoint =
-      'https://generatecoverletter-5el5km2x5q-uc.a.run.app';
+  static bool get polishAvailable => _endpoint(_polishUrl) != null;
+  static bool get coverLetterAvailable => _endpoint(_coverUrl) != null;
 
-  /// Fetch structured change suggestions from the AI backend.
-  ///
-  /// rawText        → CV text (pasted for now)
-  /// profile        → PolishProfile (role, industry, tone, etc.)
-  /// areas          → Sections to focus on
-  /// userInstruction→ Extra free-text instructions
+  static Future<Map<String, dynamic>> _send(
+    String address,
+    Map<String, Object?> payload,
+  ) async {
+    final uri = _endpoint(address);
+    if (uri == null) {
+      throw const AiUnavailableException('AI isn’t available in this build.');
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    final token = await user?.getIdToken();
+    if (token == null || token.isEmpty) {
+      throw const AiUnavailableException('Sign in to get AI suggestions.');
+    }
+    http.Response response;
+    try {
+      response = await http
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 45));
+    } on TimeoutException {
+      throw const AiUnavailableException(
+        'The request timed out. Please try again.',
+      );
+    } on http.ClientException {
+      throw const AiUnavailableException('Couldn’t reach the AI service.');
+    }
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw const AiUnavailableException(
+        'Sign in again to get AI suggestions.',
+      );
+    }
+    if (response.statusCode == 429) {
+      throw const AiUnavailableException('You’ve reached today’s AI limit.');
+    }
+    if (response.statusCode != 200) {
+      throw const AiUnavailableException(
+        'AI is unavailable right now. Please try again later.',
+      );
+    }
+    final data = jsonDecode(response.body);
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Invalid response');
+    }
+    return data;
+  }
+
   static Future<List<ChangeSuggestion>> draftChanges({
     required String rawText,
     required PolishProfile profile,
     required List<String> areas,
     required String userInstruction,
   }) async {
-    // 🔁 Local mock mode (good for UI testing without spending tokens)
-    if (useMock) {
-      return [
-        ChangeSuggestion(
-          id: 'c1',
-          scope: 'summary',
-          before: 'Experienced developer.',
-          after:
-              'Impact-driven ${profile.role} in ${profile.industry}; ${profile.tone.toLowerCase()}.',
-          rationale: 'Lead with value; match target profile; keep it concise.',
-        ),
-        ChangeSuggestion(
-          id: 'c2',
-          scope: 'experience[0].bullets[0]',
-          before: 'Worked on APIs.',
-          after: 'Reduced API p95 latency by ~35% via caching & async IO.',
-          rationale: 'Add metric + action verb + specific impact.',
-        ),
-      ];
-    }
-
-    final payload = jsonEncode({
+    final response = await _send(_polishUrl, {
       'rawText': rawText,
       'profile': profile.toJson(),
       'areas': areas,
       'instruction': userInstruction,
     });
-
-    http.Response resp;
-    try {
-      resp = await http
-          .post(
-            Uri.parse(_draftChangesEndpoint),
-            headers: {'Content-Type': 'application/json'},
-            body: payload,
-          )
-          .timeout(const Duration(seconds: 45));
-    } on SocketException catch (e) {
-      throw Exception('Network error: ${e.message}');
-    } on HttpException catch (e) {
-      throw Exception('HTTP error: ${e.message}');
-    } on FormatException catch (e) {
-      throw Exception('Bad response format: ${e.message}');
-    } on TimeoutException {
-      throw Exception('Request timed out. Please try again.');
-    }
-
-    if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      // Check if response is HTML (e.g., Cloud Run 503 error)
-      final contentType = resp.headers['content-type'] ?? '';
-      if (contentType.contains('text/html')) {
-        throw Exception(
-          'AI Service is temporarily unavailable (503). Please try again in a minute.',
-        );
-      }
-      // Surface backend errors from the function/OpenAI
-      throw Exception('AI service error (${resp.statusCode}): ${resp.body}');
-    }
-
-    final decoded = jsonDecode(resp.body);
-    final changesJson =
-        (decoded is Map && decoded['changes'] is List)
-            ? (decoded['changes'] as List)
-            : const <dynamic>[];
-
-    return changesJson
+    final changes = response['changes'];
+    if (changes is! List) throw const FormatException('Invalid suggestions');
+    return changes
         .whereType<Map<String, dynamic>>()
+        .where(
+          (change) => [
+            'id',
+            'scope',
+            'before',
+            'after',
+            'rationale',
+          ].every((key) => change[key] is String),
+        )
         .map(ChangeSuggestion.fromJson)
         .toList();
   }
 
-  /// Generate a tailored cover letter using the AI backend.
-  ///
-  /// jobTitle   → Role user is applying for
-  /// company    → Company name
-  /// description→ Job description / key requirements
   static Future<String> generateCoverLetter({
     required String jobTitle,
     required String company,
     required String description,
   }) async {
-    // For now we always call the backend (no mock here yet).
-    if (_coverLetterEndpoint == 'https://YOUR_GENERATE_COVER_LETTER_URL_HERE') {
-      throw Exception(
-        'Cover letter endpoint not set. Please update _coverLetterEndpoint in AiService.',
-      );
-    }
-
-    final payload = jsonEncode({
+    final response = await _send(_coverUrl, {
       'jobTitle': jobTitle,
       'company': company,
       'description': description,
     });
-
-    http.Response resp;
-    try {
-      resp = await http
-          .post(
-            Uri.parse(_coverLetterEndpoint),
-            headers: {'Content-Type': 'application/json'},
-            body: payload,
-          )
-          .timeout(const Duration(seconds: 45));
-    } on SocketException catch (e) {
-      throw Exception('Network error: ${e.message}');
-    } on HttpException catch (e) {
-      throw Exception('HTTP error: ${e.message}');
-    } on FormatException catch (e) {
-      throw Exception('Bad response format: ${e.message}');
-    } on TimeoutException {
-      throw Exception('Request timed out. Please try again.');
+    final letter = response['letter'];
+    if (letter is! String || letter.trim().isEmpty) {
+      throw const FormatException('Invalid letter');
     }
-
-    if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      throw Exception('AI service error (${resp.statusCode}): ${resp.body}');
-    }
-
-    final decoded = jsonDecode(resp.body);
-
-    // Expecting: { "letter": "....." }
-    final letter =
-        (decoded is Map && decoded['letter'] is String)
-            ? decoded['letter'] as String
-            : '';
-
-    if (letter.isEmpty) {
-      throw Exception('Empty letter received from AI service');
-    }
-
     return letter;
   }
 }

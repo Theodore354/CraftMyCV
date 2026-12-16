@@ -18,21 +18,24 @@ class CvFormScreen extends StatefulWidget {
   final CvModel? initial;
 
   final CraftDraft? localDraft;
+  final String? uid;
   final bool persistDraft;
   const CvFormScreen({
     super.key,
     this.initial,
+    this.uid,
     this.localDraft,
     this.persistDraft = false,
   });
 
   static Future<void> openLocal(
     BuildContext context, {
+    String? uid,
     bool replace = false,
   }) async {
     CraftDraft? draft;
     try {
-      draft = await CraftDraftStore.read();
+      draft = await CraftDraftStore.read(uid: uid);
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -43,8 +46,9 @@ class CvFormScreen extends StatefulWidget {
       return;
     }
     if (!context.mounted) return;
-    final route = CupertinoPageRoute<void>(
-      builder: (_) => CvFormScreen(localDraft: draft, persistDraft: true),
+    final route = CupertinoPageRoute<bool>(
+      builder: (_) =>
+          CvFormScreen(uid: uid, localDraft: draft, persistDraft: true),
     );
     if (replace) {
       await Navigator.of(context).pushReplacement(route);
@@ -133,6 +137,7 @@ class _CvFormScreenState extends State<CvFormScreen>
               step: _craftStep,
               pendingSkill: skillController.text,
             ),
+            uid: widget.uid,
           )
           .then<void>((saved) {
             if (!mounted || !saved) return;
@@ -729,13 +734,35 @@ class _CvFormScreenState extends State<CvFormScreen>
     );
   }
 
-  void _openCraftPreview() {
+  Future<void> _openCraftPreview() async {
     FocusScope.of(context).unfocus();
     _flushCraftDraft();
     final cv = _craftSnapshot();
-    Navigator.of(
-      context,
-    ).push(CupertinoPageRoute<void>(builder: (_) => CraftPdfScreen(cv: cv)));
+    final saved = await Navigator.of(context).push<bool>(
+      CupertinoPageRoute<bool>(
+        builder: (_) => CraftPdfScreen(
+          cv: cv,
+          uid: widget.uid,
+          allowCloudSave: widget.uid != null,
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final uid = widget.uid;
+    if (widget.persistDraft && uid != null) {
+      try {
+        await CraftDraftStore.clear(uid);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('CV saved. Could not clear the local draft.'),
+            ),
+          );
+        }
+      }
+    }
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   void _addCraftSkill(String raw) {
@@ -1115,6 +1142,7 @@ class _CvFormScreenState extends State<CvFormScreen>
   @override
   Widget build(BuildContext context) {
     if (widget.persistDraft ||
+        widget.uid != null ||
         const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')) {
       return _buildCraftEditor(context);
     }

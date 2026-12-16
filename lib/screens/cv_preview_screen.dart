@@ -3,8 +3,7 @@ import 'package:cv_helper_app/models/index.dart';
 import 'package:cv_helper_app/services/pdf_service.dart';
 import 'package:cv_helper_app/screens/templates_screen.dart';
 import 'package:cv_helper_app/services/ai_service.dart';
-import 'package:cv_helper_app/screens/results_screen.dart';
-import 'package:cv_helper_app/utils/cv_text_formatter.dart';
+import 'cv_polisher_screen.dart';
 
 class CvPreviewScreen extends StatefulWidget {
   final CvModel cv;
@@ -15,8 +14,6 @@ class CvPreviewScreen extends StatefulWidget {
 }
 
 class _CvPreviewScreenState extends State<CvPreviewScreen> {
-  bool _enhancing = false;
-
   CvModel get cv => widget.cv;
 
   Future<void> _confirmAndPickTemplate(BuildContext context) async {
@@ -41,89 +38,10 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
     Navigator.of(context).pop(result);
   }
 
-  /// Apply AI suggestions on top of the raw text (simple replaceFirst pass)
-  String _applyChanges(String raw, List changes) {
-    var text = raw;
-    for (final dynamic c in changes) {
-      // AiService already returns List<ChangeSuggestion>,
-      // but we keep it dynamic-safe here.
-      final before = c.before.trim();
-      final after = c.after.trim();
-      if (before.isEmpty || after.isEmpty) continue;
-      if (text.contains(before)) {
-        text = text.replaceFirst(before, after);
-      }
-    }
-    return text;
-  }
-
-  Future<void> _enhanceWithAi() async {
-    if (const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('AI is disabled in this offline preview.'),
-        ),
-      );
-      return;
-    }
-    if (_enhancing) return;
-
-    final rawText = cvToPlainText(cv);
-    if (rawText.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in your CV details first.')),
-      );
-      return;
-    }
-
-    setState(() => _enhancing = true);
-
-    try {
-      // Basic default profile – later you could let the user tweak this.
-      final profile = PolishProfile(
-        role: cv.workExperience.isNotEmpty
-            ? cv.workExperience.first.jobTitle
-            : 'Graduate',
-        industry: 'General/Tech',
-        seniority: 'Entry-level',
-        tone: 'Concise & professional',
-        options: const ['ATS_optimize', 'Metrics_focus'],
-      );
-
-      final suggestions = await AiService.draftChanges(
-        rawText: rawText,
-        profile: profile,
-        areas: const ['Summary', 'Experience', 'Education', 'Skills'],
-        userInstruction: 'General polish for job applications',
-      );
-
-      if (!mounted) return;
-
-      final polishedText = _applyChanges(rawText, suggestions);
-
-      // Navigate to ResultsScreen with before/after + template export
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ResultsScreen(
-            title: 'AI-Enhanced CV',
-            beforeText: rawText,
-            polishedText: polishedText,
-            resultText:
-                'Your CV has been polished based on your target role and industry.',
-            allowTemplateExport:
-                true, // enables "Choose Template & Export" button
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to enhance CV: $e')));
-    } finally {
-      if (mounted) setState(() => _enhancing = false);
-    }
+  void _enhanceWithAi() {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => PolishCVScreen(cv: cv)));
   }
 
   @override
@@ -145,8 +63,7 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
       bottomNavigationBar: _BottomActions(
         onEdit: () => Navigator.of(context).pop(false),
         onConfirm: () => _confirmAndPickTemplate(context),
-        onEnhance: _enhanceWithAi,
-        enhancing: _enhancing,
+        onEnhance: AiService.polishAvailable ? _enhanceWithAi : null,
       ),
       body: ListView(
         padding: EdgeInsets.zero,
@@ -284,14 +201,12 @@ class _CvPreviewScreenState extends State<CvPreviewScreen> {
 class _BottomActions extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onConfirm;
-  final VoidCallback onEnhance;
-  final bool enhancing;
+  final VoidCallback? onEnhance;
 
   const _BottomActions({
     required this.onEdit,
     required this.onConfirm,
     required this.onEnhance,
-    required this.enhancing,
   });
 
   @override
@@ -318,29 +233,17 @@ class _BottomActions extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed:
-                    const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW') ||
-                        enhancing
-                    ? null
-                    : onEnhance,
-                icon: enhancing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.auto_fix_high),
-                label: Text(
-                  const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')
-                      ? 'AI unavailable offline'
-                      : (enhancing ? 'Enhancing…' : 'Enhance with AI'),
+            if (onEnhance != null) ...[
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onEnhance,
+                  icon: const Icon(Icons.auto_fix_high),
+                  label: const Text('Enhance with AI'),
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
+            ],
             Row(
               children: [
                 Expanded(

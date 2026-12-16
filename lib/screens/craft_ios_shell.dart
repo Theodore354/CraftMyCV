@@ -3,15 +3,27 @@ import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/services.dart';
 
 import '../models/craft_sample_cv.dart';
+import '../services/ai_service.dart';
 import '../widgets/craft_brand.dart';
 import '../widgets/craft_home_workspace.dart';
 import 'craft_pdf_screen.dart';
 import 'craft_my_cvs_workspace.dart';
 import 'craft_template_gallery.dart';
 import 'cv_form_screen.dart';
+import 'profile_screen.dart';
+import 'cover_letter_screen.dart';
+import 'cv_polisher_screen.dart';
+import 'my_cvs_screen.dart';
 
 class CraftIosShell extends StatelessWidget {
-  const CraftIosShell({super.key, this.onGuestSignIn});
+  const CraftIosShell({
+    super.key,
+    this.uid,
+    this.initialIndex = 0,
+    this.onGuestSignIn,
+  });
+  final String? uid;
+  final int initialIndex;
   final VoidCallback? onGuestSignIn;
 
   @override
@@ -26,13 +38,23 @@ class CraftIosShell extends StatelessWidget {
         scaffoldBackgroundColor: theme.scaffoldBackgroundColor,
         barBackgroundColor: colors.surface.withValues(alpha: .94),
       ),
-      child: _CraftAnimatedTabs(onGuestSignIn: onGuestSignIn),
+      child: _CraftAnimatedTabs(
+        uid: uid,
+        initialIndex: initialIndex,
+        onGuestSignIn: onGuestSignIn,
+      ),
     );
   }
 }
 
 class _CraftAnimatedTabs extends StatefulWidget {
-  const _CraftAnimatedTabs({required this.onGuestSignIn});
+  const _CraftAnimatedTabs({
+    required this.uid,
+    required this.initialIndex,
+    required this.onGuestSignIn,
+  });
+  final String? uid;
+  final int initialIndex;
   final VoidCallback? onGuestSignIn;
 
   @override
@@ -40,7 +62,9 @@ class _CraftAnimatedTabs extends StatefulWidget {
 }
 
 class _CraftAnimatedTabsState extends State<_CraftAnimatedTabs> {
-  final _controller = CupertinoTabController();
+  late final _controller = CupertinoTabController(
+    initialIndex: widget.initialIndex.clamp(0, 2),
+  );
   @override
   void dispose() {
     _controller.dispose();
@@ -85,6 +109,7 @@ class _CraftAnimatedTabsState extends State<_CraftAnimatedTabs> {
       ),
       tabBuilder: (_, index) => CupertinoTabView(
         builder: (_) => _CraftTab(
+          uid: widget.uid,
           index: index,
           onTemplates: () => _controller.index = 2,
           onGuestSignIn: widget.onGuestSignIn,
@@ -95,7 +120,9 @@ class _CraftAnimatedTabsState extends State<_CraftAnimatedTabs> {
 }
 
 class _CraftTab extends StatelessWidget {
+  final String? uid;
   const _CraftTab({
+    required this.uid,
     required this.index,
     required this.onTemplates,
     required this.onGuestSignIn,
@@ -105,7 +132,18 @@ class _CraftTab extends StatelessWidget {
   final int index;
   static const _titles = ['Home', 'My CVs', 'Templates'];
 
+  void _open(BuildContext context, Widget page) {
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(CupertinoPageRoute<void>(builder: (_) => page));
+  }
+
   void _showAccount(BuildContext context) {
+    if (uid != null) {
+      _open(context, const ProfileScreen());
+      return;
+    }
     showCupertinoModalPopup<void>(
       context: context,
       builder: (popup) => CupertinoActionSheet(
@@ -139,6 +177,7 @@ class _CraftTab extends StatelessWidget {
         builder: (_) => CraftPdfScreen(
           cv: craftSampleCv.copyWith(templateId: template),
           sample: true,
+          uid: uid,
         ),
       ),
     );
@@ -180,12 +219,59 @@ class _CraftTab extends StatelessWidget {
                       children: switch (index) {
                         0 => [
                           CraftHomeWorkspace(
-                            onDraft: () => CvFormScreen.openLocal(context),
+                            uid: uid,
+                            onDraft: () =>
+                                CvFormScreen.openLocal(context, uid: uid),
                             onExample: () => _example(context),
                             onTemplates: onTemplates,
                           ),
+                          if (uid != null &&
+                              (AiService.polishAvailable ||
+                                  AiService.coverLetterAvailable))
+                            CupertinoListSection.insetGrouped(
+                              margin: const EdgeInsets.only(top: 20),
+                              children: [
+                                if (AiService.polishAvailable)
+                                  CupertinoListTile(
+                                    title: const Text('Polish CV'),
+                                    leading: const Icon(
+                                      CupertinoIcons.wand_stars,
+                                    ),
+                                    trailing: const CupertinoListTileChevron(),
+                                    onTap: () =>
+                                        _open(context, const PolishCVScreen()),
+                                  ),
+                                if (AiService.coverLetterAvailable)
+                                  CupertinoListTile(
+                                    title: const Text('Create cover letter'),
+                                    leading: const Icon(
+                                      CupertinoIcons.envelope,
+                                    ),
+                                    trailing: const CupertinoListTileChevron(),
+                                    onTap: () => _open(
+                                      context,
+                                      const CoverLetterScreen(),
+                                    ),
+                                  ),
+                              ],
+                            ),
                         ],
-                        1 => [const CraftMyCvsWorkspace()],
+                        1 => [
+                          if (uid != null)
+                            CupertinoListSection.insetGrouped(
+                              margin: const EdgeInsets.only(bottom: 20),
+                              children: [
+                                CupertinoListTile(
+                                  title: const Text('Saved CVs'),
+                                  leading: const Icon(CupertinoIcons.cloud),
+                                  trailing: const CupertinoListTileChevron(),
+                                  onTap: () =>
+                                      _open(context, const MyCvsScreen()),
+                                ),
+                              ],
+                            ),
+                          CraftMyCvsWorkspace(uid: uid),
+                        ],
                         _ => [
                           CraftTemplateGallery(
                             onOpen: (id) => _example(context, template: id),

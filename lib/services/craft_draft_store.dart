@@ -30,13 +30,24 @@ class CraftDraft {
 }
 
 class CraftDraftStore {
-  static const _key = 'craft_my_cv_local_draft_v1';
+  static String _key(String? uid) => uid == null
+      ? 'craft_my_cv_local_draft_v1'
+      : 'craft_my_cv_local_draft_v1:$uid';
   static final revision = ValueNotifier<int>(0);
   static Future<void>? _pending;
 
-  static Future<CraftDraft?> read() async {
+  static Future<void> clear(String uid) async {
     await _pending;
-    final raw = (await SharedPreferences.getInstance()).getString(_key);
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.remove(_key(uid))) {
+      throw StateError('Could not clear draft');
+    }
+    revision.value++;
+  }
+
+  static Future<CraftDraft?> read({String? uid}) async {
+    await _pending;
+    final raw = (await SharedPreferences.getInstance()).getString(_key(uid));
     if (raw == null) return null;
     try {
       final map = jsonDecode(raw) as Map<String, dynamic>;
@@ -55,7 +66,7 @@ class CraftDraftStore {
     }
   }
 
-  static Future<bool> write(CraftDraft draft) {
+  static Future<bool> write(CraftDraft draft, {String? uid}) {
     final raw = jsonEncode({
       'step': draft.step,
       'cv': draft.cv.toMap(),
@@ -63,11 +74,11 @@ class CraftDraftStore {
     });
     final write = (_pending ?? Future<void>.value()).then((_) async {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getString(_key) == raw) return false;
-      if (!draft.hasContent && !prefs.containsKey(_key)) return false;
+      if (prefs.getString(_key(uid)) == raw) return false;
+      if (!draft.hasContent && !prefs.containsKey(_key(uid))) return false;
       final saved = draft.hasContent
-          ? await prefs.setString(_key, raw)
-          : await prefs.remove(_key);
+          ? await prefs.setString(_key(uid), raw)
+          : await prefs.remove(_key(uid));
       if (!saved) throw StateError('Could not write the local CV draft');
       revision.value++;
       return draft.hasContent;

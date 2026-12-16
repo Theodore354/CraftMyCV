@@ -8,7 +8,8 @@ import 'craft_pdf_screen.dart';
 import 'cv_form_screen.dart';
 
 class CraftMyCvsWorkspace extends StatefulWidget {
-  const CraftMyCvsWorkspace({super.key});
+  const CraftMyCvsWorkspace({super.key, this.uid});
+  final String? uid;
   @override
   State<CraftMyCvsWorkspace> createState() => _CraftMyCvsWorkspaceState();
 }
@@ -20,11 +21,12 @@ class _CraftMyCvsWorkspaceState extends State<CraftMyCvsWorkspace> {
   @override
   void initState() {
     super.initState();
-    _draft = CraftDraftStore.read();
+    _draft = CraftDraftStore.read(uid: widget.uid);
     CraftDraftStore.revision.addListener(_refresh);
   }
 
-  void _refresh() => setState(() => _draft = CraftDraftStore.read());
+  void _refresh() =>
+      setState(() => _draft = CraftDraftStore.read(uid: widget.uid));
 
   @override
   void dispose() {
@@ -36,7 +38,11 @@ class _CraftMyCvsWorkspaceState extends State<CraftMyCvsWorkspace> {
     HapticFeedback.selectionClick();
     Navigator.of(context).push(
       CupertinoPageRoute<void>(
-        builder: (_) => CraftPdfScreen(cv: draft.cv, paperTransition: _hero),
+        builder: (_) => CraftPdfScreen(
+          uid: widget.uid,
+          cv: draft.cv,
+          paperTransition: _hero,
+        ),
       ),
     );
   }
@@ -58,7 +64,7 @@ class _CraftMyCvsWorkspaceState extends State<CraftMyCvsWorkspace> {
             : snapshot.hasError
             ? 'Your draft couldn’t be opened.'
             : draft == null
-            ? 'No CVs yet'
+            ? (widget.uid == null ? 'No CVs yet' : 'No local draft')
             : null;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,7 +108,10 @@ class _CraftMyCvsWorkspaceState extends State<CraftMyCvsWorkspace> {
                             padding: EdgeInsets.zero,
                             onPressed: snapshot.hasError
                                 ? _refresh
-                                : () => CvFormScreen.openLocal(context),
+                                : () => CvFormScreen.openLocal(
+                                    context,
+                                    uid: widget.uid,
+                                  ),
                             child: Text(
                               snapshot.hasError ? 'Try again' : 'Start a CV',
                             ),
@@ -184,7 +193,8 @@ class _CraftMyCvsWorkspaceState extends State<CraftMyCvsWorkspace> {
                           horizontal: 15,
                           vertical: 11,
                         ),
-                        onPressed: () => CvFormScreen.openLocal(context),
+                        onPressed: () =>
+                            CvFormScreen.openLocal(context, uid: widget.uid),
                         child: Row(
                           children: [
                             Icon(

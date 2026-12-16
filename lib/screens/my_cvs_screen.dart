@@ -48,28 +48,27 @@ class _MyCvsScreenState extends State<MyCvsScreen> {
 
     final sure = await showDialog<bool>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Delete CV?'),
-            content: Text(
-              'This will permanently remove “${title.isEmpty ? 'Untitled CV' : title}”.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                child: const Text('Delete'),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete CV?'),
+        content: Text(
+          'This will permanently remove “${title.isEmpty ? 'Untitled CV' : title}”.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
           ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
     );
 
     if (sure == true) {
@@ -84,7 +83,12 @@ class _MyCvsScreenState extends State<MyCvsScreen> {
   Future<void> _editCv(CvModel cv) async {
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => CvFormScreen(initial: cv)),
+      MaterialPageRoute(
+        builder: (_) => CvFormScreen(
+          initial: cv,
+          uid: FirebaseAuth.instance.currentUser!.uid,
+        ),
+      ),
     );
     if (result == true) {
       if (!mounted) return;
@@ -127,7 +131,10 @@ class _MyCvsScreenState extends State<MyCvsScreen> {
   Future<void> _createCv() async {
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => const CvFormScreen()),
+      MaterialPageRoute(
+        builder: (_) =>
+            CvFormScreen(uid: FirebaseAuth.instance.currentUser!.uid),
+      ),
     );
     if (result == true) {
       if (!mounted) return;
@@ -190,20 +197,18 @@ class _MyCvsScreenState extends State<MyCvsScreen> {
                 }
 
                 final all = snapshot.data ?? const <CvModel>[];
-                final filtered =
-                    _query.isEmpty
-                        ? all
-                        : all.where((c) {
-                          final hay =
-                              [
-                                c.fullName,
-                                c.email,
-                                c.phone,
-                                c.location,
-                                ...c.skills,
-                              ].join(' ').toLowerCase();
-                          return hay.contains(_query);
-                        }).toList();
+                final filtered = _query.isEmpty
+                    ? all
+                    : all.where((c) {
+                        final hay = [
+                          c.fullName,
+                          c.email,
+                          c.phone,
+                          c.location,
+                          ...c.skills,
+                        ].join(' ').toLowerCase();
+                        return hay.contains(_query);
+                      }).toList();
 
                 if (filtered.isEmpty) {
                   return _EmptyState(onCreate: _createCv);
@@ -340,8 +345,11 @@ class _CvCard extends StatelessWidget {
   }
 
   String _initials(String s) {
-    final parts =
-        s.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final parts = s
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
     if (parts.isEmpty) return '👤';
     final first = parts.first[0];
     final last = parts.length > 1 ? parts.last[0] : '';
@@ -431,37 +439,36 @@ class _CardMenu extends StatelessWidget {
             break;
         }
       },
-      itemBuilder:
-          (ctx) => [
-            const PopupMenuItem(
-              value: 'preview',
-              child: ListTile(
-                leading: Icon(Icons.visibility_outlined),
-                title: Text('Preview'),
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'edit',
-              child: ListTile(
-                leading: Icon(Icons.edit_outlined),
-                title: Text('Edit'),
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'duplicate',
-              child: ListTile(
-                leading: Icon(Icons.copy_outlined),
-                title: Text('Duplicate'),
-              ),
-            ),
-            PopupMenuItem(
-              value: 'delete',
-              child: ListTile(
-                leading: Icon(Icons.delete_outline, color: scheme.error),
-                title: Text('Delete', style: TextStyle(color: scheme.error)),
-              ),
-            ),
-          ],
+      itemBuilder: (ctx) => [
+        const PopupMenuItem(
+          value: 'preview',
+          child: ListTile(
+            leading: Icon(Icons.visibility_outlined),
+            title: Text('Preview'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'edit',
+          child: ListTile(
+            leading: Icon(Icons.edit_outlined),
+            title: Text('Edit'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: 'duplicate',
+          child: ListTile(
+            leading: Icon(Icons.copy_outlined),
+            title: Text('Duplicate'),
+          ),
+        ),
+        PopupMenuItem(
+          value: 'delete',
+          child: ListTile(
+            leading: Icon(Icons.delete_outline, color: scheme.error),
+            title: Text('Delete', style: TextStyle(color: scheme.error)),
+          ),
+        ),
+      ],
       icon: const Icon(Icons.more_vert),
     );
   }
@@ -590,7 +597,9 @@ class _ListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .6);
+    final base = Theme.of(
+      context,
+    ).colorScheme.surfaceContainerHighest.withValues(alpha: .6);
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       physics: const NeverScrollableScrollPhysics(),

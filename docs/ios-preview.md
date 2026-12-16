@@ -1,6 +1,16 @@
-# Craft My CV: iOS preview checkpoint
+# CraftMyCV on iOS
 
-This is a local debug preview, not a release or a Firebase deployment. The normal signed-in app still starts from `lib/main.dart`. Offline preview starts with:
+## Signed-in app
+
+Run `flutter run -t lib/main.dart` after installing Flutter, Xcode and CocoaPods and running `flutter pub get`. The main app uses the redesigned workspace on both mobile platforms. Android keeps its existing Firebase options.
+
+For iOS, place the Firebase Apple app configuration for project `cv-helper-app` and bundle ID `com.example.cvHelperApp` at `ios/Runner/GoogleService-Info.plist`. The Xcode build copies it into the app bundle when present. Keep it out of version control.
+
+Home resumes one local draft per account. In the editor, preview the CV, choose a template and tap **Save to My CVs** to write to Firestore. **Save PDF** exports a file separately. Go to **My CVs → Saved CVs** to open, edit, duplicate or delete cloud documents. The Home account icon opens Profile.
+
+## Offline preview
+
+The debug preview uses separate local storage and skips Firebase. Run the following commands.
 
     flutter pub get
     flutter run -d <simulator-id> -t lib/main_ios_preview.dart --dart-define=CRAFTMYCV_OFFLINE_PREVIEW=true

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/ai_service.dart';
 
 import 'cv_form_screen.dart';
 import 'cv_polisher_screen.dart';
@@ -318,15 +319,16 @@ class HomeScreen extends StatelessWidget {
                       accent: scheme.primary,
                       recommended: true,
                     ),
-                    _buildActionTile(
-                      context: context,
-                      icon: Icons.auto_fix_high_outlined,
-                      title: "Polish Existing CV",
-                      subtitle:
-                          "Upload or paste your CV. AI suggests improvements.",
-                      screen: const PolishCVScreen(),
-                      accent: scheme.secondary,
-                    ),
+                    if (AiService.polishAvailable)
+                      _buildActionTile(
+                        context: context,
+                        icon: Icons.auto_fix_high_outlined,
+                        title: "Polish Existing CV",
+                        subtitle:
+                            "Use your CV text and review suggested wording.",
+                        screen: const PolishCVScreen(),
+                        accent: scheme.secondary,
+                      ),
                     _buildActionTile(
                       context: context,
                       icon: Icons.folder_open_outlined,
@@ -335,14 +337,15 @@ class HomeScreen extends StatelessWidget {
                       screen: const MyCvsScreen(),
                       accent: Colors.teal,
                     ),
-                    _buildActionTile(
-                      context: context,
-                      icon: Icons.markunread_mailbox_outlined,
-                      title: "Cover Letter",
-                      subtitle: "Generate a tailored cover letter with AI.",
-                      screen: const CoverLetterScreen(),
-                      accent: Colors.deepPurple,
-                    ),
+                    if (AiService.coverLetterAvailable)
+                      _buildActionTile(
+                        context: context,
+                        icon: Icons.markunread_mailbox_outlined,
+                        title: "Cover Letter",
+                        subtitle: "Generate a tailored cover letter with AI.",
+                        screen: const CoverLetterScreen(),
+                        accent: Colors.deepPurple,
+                      ),
                     _buildActionTile(
                       context: context,
                       icon: Icons.dashboard_customize_outlined,
