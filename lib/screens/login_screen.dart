@@ -1,3 +1,4 @@
+import 'package:cv_helper_app/screens/craft_ios_shell.dart';
 import 'package:cv_helper_app/screens/main_screen.dart';
 import 'package:cv_helper_app/screens/signup_screen.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
 
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
 
   @override
   void initState() {
@@ -36,7 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loadLastEmail() async {
     final prefs = await SharedPreferences.getInstance();
     final lastEmail = prefs.getString('lastEmail');
-    if (lastEmail != null) _emailController.text = lastEmail;
+    if (mounted && lastEmail != null) _emailController.text = lastEmail;
   }
 
   Future<void> _saveLastEmail(String email) async {
@@ -68,12 +69,24 @@ class _LoginScreenState extends State<LoginScreen> {
       } else if (e.code == 'invalid-email') {
         message = "Invalid email address.";
       }
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _continueAsGuest() {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (guestContext) => CraftIosShell(
+          onGuestSignIn: () => Navigator.of(guestContext).pop(),
+        ),
+      ),
+    );
   }
 
   Future<void> _forgotPassword() async {
@@ -129,14 +142,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
                 Center(
                   child: Text(
-                    "Log in to manage and polish your CVs.",
+                    "Build a CV on this device, or sign in to manage your account.",
                     style: textTheme.bodyMedium?.copyWith(
                       color: scheme.outline,
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
+                OutlinedButton(
+                  onPressed: _isLoading ? null : _continueAsGuest,
+                  child: const Text('Continue without an account'),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Guest drafts stay on this device.',
+                  style: textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
 
                 // Email
                 TextFormField(
@@ -166,11 +190,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
                   ),
-                  validator:
-                      (value) =>
-                          (value == null || value.length < 6)
-                              ? "Password too short"
-                              : null,
+                  validator: (value) => (value == null || value.length < 6)
+                      ? "Password too short"
+                      : null,
                 ),
                 const SizedBox(height: 12),
 
@@ -191,16 +213,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: FilledButton(
-                        onPressed: _login,
-                        child: const Text(
-                          "Login",
-                          style: TextStyle(fontSize: 16),
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton(
+                          onPressed: _login,
+                          child: const Text(
+                            "Login",
+                            style: TextStyle(fontSize: 16),
+                          ),
                         ),
                       ),
-                    ),
                 const SizedBox(height: 20),
 
                 // Sign up link

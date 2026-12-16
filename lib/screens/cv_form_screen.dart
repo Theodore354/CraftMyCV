@@ -1114,7 +1114,8 @@ class _CvFormScreenState extends State<CvFormScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')) {
+    if (widget.persistDraft ||
+        const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')) {
       return _buildCraftEditor(context);
     }
     final primary = Theme.of(context).colorScheme.primary;

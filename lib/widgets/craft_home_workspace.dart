@@ -74,68 +74,6 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'WORKSPACE',
-                style: type.labelMedium?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.1,
-                ),
-              ),
-            ),
-            ExcludeSemantics(
-              excluding: !_saved,
-              child: AnimatedSlide(
-                duration: duration,
-                curve: Curves.easeOutCubic,
-                offset: _saved ? Offset.zero : const Offset(0, .18),
-                child: AnimatedOpacity(
-                  duration: duration,
-                  opacity: _saved ? 1 : 0,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: .10),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        child: Text(
-                          'Saved ✓',
-                          style: type.labelMedium?.copyWith(
-                            color: colors.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        Text(
-          'Your next move.',
-          style: type.headlineLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: colors.onSurface,
-            letterSpacing: -.85,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'A clear, confident CV starts here.',
-          style: type.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 18),
         FutureBuilder<CraftDraft?>(
           future: _draft,
           builder: (context, snapshot) {
@@ -157,13 +95,13 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
                 ? 'Your CV'
                 : draft == null
                 ? 'Build your first CV'
-                : 'Continue your CV';
+                : 'Pick up where you left off';
             final caption = error
                 ? 'Couldn’t open your saved draft.'
                 : loading
                 ? 'Checking for a draft…'
                 : draft == null
-                ? 'Start with the basics. Add the rest at your pace.'
+                ? 'Start with your contact details. Add projects, volunteering, or jobs when you’re ready.'
                 : 'Step ${step + 1} of 4 · ${sections[step]}';
             return DecoratedBox(
               decoration: BoxDecoration(
@@ -189,23 +127,62 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            draft == null ? 'GUIDED BUILDER' : 'LOCAL DRAFT',
+                            style: type.labelSmall?.copyWith(
+                              color: _mint,
+                              letterSpacing: 1.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        ExcludeSemantics(
+                          excluding: !_saved,
+                          child: AnimatedSlide(
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            offset: _saved ? Offset.zero : const Offset(0, .18),
+                            child: AnimatedOpacity(
+                              duration: duration,
+                              opacity: _saved ? 1 : 0,
+                              child: Semantics(
+                                liveRegion: true,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: _mint.withValues(alpha: .13),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 5,
+                                    ),
+                                    child: Text(
+                                      'Saved ✓',
+                                      style: type.labelMedium?.copyWith(
+                                        color: _mint,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     LayoutBuilder(
                       builder: (context, size) {
                         final copy = Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              draft == null ? 'GUIDED BUILDER' : 'LOCAL DRAFT',
-                              style: type.labelSmall?.copyWith(
-                                color: _mint,
-                                letterSpacing: 1.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
                               title,
-                              style: type.titleLarge?.copyWith(
+                              style: type.headlineSmall?.copyWith(
                                 color: _onHero,
                                 fontWeight: FontWeight.w800,
                                 height: 1.12,
@@ -221,6 +198,7 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
                             ),
                           ],
                         );
+                        if (draft == null || error) return copy;
                         final ring = _CompletionRing(value: _progress(draft));
                         if (size.maxWidth < 244 ||
                             MediaQuery.textScalerOf(context).scale(16) > 25) {
@@ -262,16 +240,7 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
             );
           },
         ),
-        const SizedBox(height: 24),
-        Text(
-          'Explore',
-          style: type.titleLarge?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: colors.onSurface,
-            letterSpacing: -.3,
-          ),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 16),
         DecoratedBox(
           decoration: BoxDecoration(
             color: colors.surface,
@@ -281,8 +250,9 @@ class _CraftHomeWorkspaceState extends State<CraftHomeWorkspace> {
             children: [
               _ExploreRow(
                 icon: CupertinoIcons.doc_text,
-                title: 'View example CV',
-                subtitle: 'A real starting point, not a blank page.',
+                artwork: _ExampleCvThumbnail(colors: colors),
+                title: 'See an example',
+                subtitle: 'See what a finished CV can look like.',
                 colors: colors,
                 onPressed: widget.onExample,
               ),
@@ -384,9 +354,8 @@ class _CompletionRing extends StatelessWidget {
                 child: Text(
                   '$progress%',
                   maxLines: 1,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.4),
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.4),
                   style: const TextStyle(
                     color: _onHero,
                     fontWeight: FontWeight.w800,
@@ -431,6 +400,50 @@ class _RingPainter extends CustomPainter {
       oldDelegate.value != value;
 }
 
+class _ExampleCvThumbnail extends StatelessWidget {
+  const _ExampleCvThumbnail({required this.colors});
+  final ColorScheme colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 37,
+        height: 43,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border.all(color: colors.outline.withValues(alpha: .5)),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final (width, tint) in [
+                  (18.0, colors.primary),
+                  (24.0, colors.onSurfaceVariant),
+                  (20.0, colors.onSurfaceVariant),
+                  (23.0, colors.onSurfaceVariant),
+                ]) ...[
+                  Container(
+                    width: width,
+                    height: 2,
+                    color: tint.withValues(alpha: .75),
+                  ),
+                  const SizedBox(height: 3),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ExploreRow extends StatelessWidget {
   const _ExploreRow({
     required this.icon,
@@ -438,7 +451,9 @@ class _ExploreRow extends StatelessWidget {
     required this.subtitle,
     required this.colors,
     required this.onPressed,
+    this.artwork,
   });
+  final Widget? artwork;
   final IconData icon;
   final String title, subtitle;
   final ColorScheme colors;
@@ -452,16 +467,17 @@ class _ExploreRow extends StatelessWidget {
       onPressed: onPressed,
       child: Row(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(9),
-              child: Icon(icon, size: 19, color: colors.primary),
-            ),
-          ),
+          artwork ??
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: Icon(icon, size: 19, color: colors.primary),
+                ),
+              ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

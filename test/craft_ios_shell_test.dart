@@ -14,8 +14,9 @@ void main() {
       await tester.pumpWidget(const CraftMyCVPreviewApp());
       await tester.pumpAndSettle();
       expect(find.text('Build your first CV'), findsOneWidget);
-      expect(find.text('Your next move.'), findsOneWidget);
-      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('Start a CV'), findsOneWidget);
+      expect(find.text('See an example'), findsOneWidget);
+      expect(find.text('0%'), findsNothing);
       final shell = tester.element(find.byType(CupertinoTabBar));
       expect(CupertinoTheme.brightnessOf(shell), brightness);
       await tester.tap(
