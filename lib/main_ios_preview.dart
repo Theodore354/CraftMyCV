@@ -27,7 +27,11 @@ class CraftMyCVPreviewApp extends StatelessWidget {
       builder: (context, child) => Banner(
         message: 'OFFLINE PREVIEW',
         location: BannerLocation.topEnd,
-        child: CraftLaunchReveal(child: child ?? const SizedBox.shrink()),
+        child: CraftLaunchReveal(
+          child: child ?? const SizedBox.shrink(),
+          firstFrameReady:
+              WidgetsBinding.instance.waitUntilFirstFrameRasterized,
+        ),
       ),
     );
   }

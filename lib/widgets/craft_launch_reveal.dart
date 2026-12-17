@@ -3,10 +3,17 @@ import 'package:flutter/services.dart';
 
 /// A single cold-launch flourish. The real app starts immediately beneath it.
 class CraftLaunchReveal extends StatefulWidget {
-  const CraftLaunchReveal({super.key, required this.child});
+  const CraftLaunchReveal({
+    super.key,
+    required this.child,
+    this.firstFrameReady,
+  });
   final Widget child;
 
-  static const duration = Duration(milliseconds: 620);
+  /// In the live app, wait until the logo has been drawn before moving it.
+  final Future<void>? firstFrameReady;
+
+  static const duration = Duration(milliseconds: 1150);
 
   @override
   State<CraftLaunchReveal> createState() => _CraftLaunchRevealState();
@@ -33,7 +40,14 @@ class _CraftLaunchRevealState extends State<CraftLaunchReveal>
       _finished = true;
     } else if (!_started) {
       _started = true;
-      _clock.forward();
+      final ready = widget.firstFrameReady;
+      if (ready == null) {
+        _clock.forward();
+      } else {
+        ready.then((_) {
+          if (mounted && !_finished) _clock.forward();
+        });
+      }
     }
   }
 
@@ -83,9 +97,17 @@ class _LaunchFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settle = _progress(time, .62, 1);
-    final appear = _progress(time, .2, .59);
-    final bloom = _progress(time, .03, .57);
+    final settle = _progress(time, .71, 1);
+    final bloom = _progress(time, .02, .54);
+    final wobble = TweenSequence<double>([
+      TweenSequenceItem(tween: ConstantTween(0.0), weight: 8),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -.17), weight: 15),
+      TweenSequenceItem(tween: Tween(begin: -.17, end: .14), weight: 16),
+      TweenSequenceItem(tween: Tween(begin: .14, end: -.07), weight: 14),
+      TweenSequenceItem(tween: Tween(begin: -.07, end: .025), weight: 10),
+      TweenSequenceItem(tween: Tween(begin: .025, end: 0.0), weight: 8),
+      TweenSequenceItem(tween: ConstantTween(0.0), weight: 29),
+    ]).transform(time);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Opacity(
@@ -95,48 +117,22 @@ class _LaunchFrame extends StatelessWidget {
           decoration: BoxDecoration(
             color: _midnight,
             gradient: RadialGradient(
-              center: const Alignment(0, -.1),
               radius: .61,
               colors: [
-                Color.lerp(_midnight, const Color(0xff114449), bloom * .84)!,
+                Color.lerp(_midnight, const Color(0xff145854), bloom * .85)!,
                 _midnight,
               ],
             ),
           ),
-          child: SafeArea(
-            child: Center(
-              child: Transform.translate(
-                offset: Offset(0, -10 * settle),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox.square(
-                        dimension: 112,
-                        child: CustomPaint(
-                          painter: _LaunchMark(
-                            document: _progress(time, 0, .43),
-                            check: _progress(time, .28, .63),
-                            bloom: bloom,
-                          ),
-                        ),
-                      ),
-                      Opacity(
-                        opacity: appear,
-                        child: Text(
-                          'Craft My CV',
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.65,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
+          child: Center(
+            child: Transform.rotate(
+              key: const ValueKey('craft-launch-logo'),
+              angle: wobble,
+              child: Transform.scale(
+                scale: 1 + .09 * bloom - .04 * settle,
+                child: SizedBox.square(
+                  dimension: 160,
+                  child: CustomPaint(painter: _LaunchMark(bloom: bloom)),
                 ),
               ),
             ),
@@ -148,26 +144,8 @@ class _LaunchFrame extends StatelessWidget {
 }
 
 class _LaunchMark extends CustomPainter {
-  const _LaunchMark({
-    required this.document,
-    required this.check,
-    required this.bloom,
-  });
-  final double document, check, bloom;
-
-  void _draw(Canvas canvas, Path path, Paint stroke, double progress) {
-    final parts = path.computeMetrics().toList(growable: false);
-    var left =
-        parts.fold<double>(0, (sum, part) => sum + part.length) * progress;
-    for (final part in parts) {
-      if (left <= 0) break;
-      canvas.drawPath(
-        part.extractPath(0, left.clamp(0.0, part.length)),
-        stroke,
-      );
-      left -= part.length;
-    }
-  }
+  const _LaunchMark({required this.bloom});
+  final double bloom;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -184,8 +162,7 @@ class _LaunchMark extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
-    _draw(
-      canvas,
+    canvas.drawPath(
       Path()
         ..moveTo(54, 82)
         ..lineTo(33, 82)
@@ -204,23 +181,17 @@ class _LaunchMark extends CustomPainter {
         ..moveTo(41, 62)
         ..lineTo(50, 62),
       stroke,
-      document,
     );
-    _draw(
-      canvas,
+    canvas.drawPath(
       Path()
         ..moveTo(58, 68)
         ..lineTo(67, 77)
         ..lineTo(86, 58),
       stroke,
-      check,
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_LaunchMark oldDelegate) =>
-      document != oldDelegate.document ||
-      check != oldDelegate.check ||
-      bloom != oldDelegate.bloom;
+  bool shouldRepaint(_LaunchMark oldDelegate) => bloom != oldDelegate.bloom;
 }

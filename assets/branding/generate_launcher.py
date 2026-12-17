@@ -69,6 +69,11 @@ for entry in json.loads((ios / 'Contents.json').read_text())['images']:
     pixels = round(float(entry['size'].split('x')[0]) * int(entry['scale'][:-1]))
     (ios / entry['filename']).write_bytes(png(pixels))
 
+# Match the 160-point mark on the first Flutter frame.
+launch = ROOT / 'ios/Runner/Assets.xcassets/LaunchImage.imageset'
+for entry in json.loads((launch / 'Contents.json').read_text())['images']:
+    (launch / entry['filename']).write_bytes(png(160 * int(entry['scale'][:-1])))
+
 res = 'android/app/src/main/res'
 for bucket, pixels in zip(('mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'), (48, 72, 96, 144, 192)):
     (ROOT / f'{res}/mipmap-{bucket}/ic_launcher.png').write_bytes(png(pixels))

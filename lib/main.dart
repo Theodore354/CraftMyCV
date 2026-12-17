@@ -47,8 +47,10 @@ class CvHelperApp extends StatelessWidget {
       theme: craftLightTheme,
       darkTheme: craftTheme,
       themeMode: ThemeMode.system,
-      builder: (_, child) =>
-          CraftLaunchReveal(child: child ?? const SizedBox.shrink()),
+      builder: (_, child) => CraftLaunchReveal(
+        child: child ?? const SizedBox.shrink(),
+        firstFrameReady: WidgetsBinding.instance.waitUntilFirstFrameRasterized,
+      ),
 
       home: accountServiceAvailable
           ? const AuthWrapper()
