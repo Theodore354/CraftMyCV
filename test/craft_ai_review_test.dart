@@ -92,7 +92,8 @@ void main() {
     await tester.tap(find.text('Apply Accepted Changes'));
     await tester.pumpAndSettle();
     expect(find.text('Reviewed CV text'), findsOneWidget);
-    expect(find.text(revised), findsOneWidget);
+    expect(find.textContaining(revised), findsOneWidget);
+    expect(find.textContaining('ama@example.com'), findsOneWidget);
   });
 
   test('normal local build leaves remote AI off', () {

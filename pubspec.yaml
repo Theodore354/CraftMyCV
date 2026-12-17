@@ -45,6 +45,8 @@ dependencies:
   pdfx: ^2.9.2
   http: ^1.5.0
   pdf: ^3.11.3
+  archive: ^4.0.7
+  xml: ^6.5.0
   
 
 dev_dependencies:

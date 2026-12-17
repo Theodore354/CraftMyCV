@@ -225,36 +225,28 @@ class _CraftTab extends StatelessWidget {
                             onExample: () => _example(context),
                             onTemplates: onTemplates,
                           ),
-                          if (uid != null &&
-                              (AiService.polishAvailable ||
-                                  AiService.coverLetterAvailable))
-                            CupertinoListSection.insetGrouped(
-                              margin: const EdgeInsets.only(top: 20),
-                              children: [
-                                if (AiService.polishAvailable)
-                                  CupertinoListTile(
-                                    title: const Text('Polish CV'),
-                                    leading: const Icon(
-                                      CupertinoIcons.wand_stars,
-                                    ),
-                                    trailing: const CupertinoListTileChevron(),
-                                    onTap: () =>
-                                        _open(context, const PolishCVScreen()),
-                                  ),
-                                if (AiService.coverLetterAvailable)
-                                  CupertinoListTile(
-                                    title: const Text('Create cover letter'),
-                                    leading: const Icon(
-                                      CupertinoIcons.envelope,
-                                    ),
-                                    trailing: const CupertinoListTileChevron(),
-                                    onTap: () => _open(
-                                      context,
-                                      const CoverLetterScreen(),
-                                    ),
-                                  ),
-                              ],
-                            ),
+                          CupertinoListSection.insetGrouped(
+                            margin: const EdgeInsets.only(top: 20),
+                            children: [
+                              CupertinoListTile(
+                                title: const Text('Import & review a CV'),
+                                leading: const Icon(CupertinoIcons.doc_text),
+                                trailing: const CupertinoListTileChevron(),
+                                onTap: () => _open(
+                                  context,
+                                  PolishCVScreen(allowAi: uid != null),
+                                ),
+                              ),
+                              if (uid != null && AiService.coverLetterAvailable)
+                                CupertinoListTile(
+                                  title: const Text('Create cover letter'),
+                                  leading: const Icon(CupertinoIcons.envelope),
+                                  trailing: const CupertinoListTileChevron(),
+                                  onTap: () =>
+                                      _open(context, const CoverLetterScreen()),
+                                ),
+                            ],
+                          ),
                         ],
                         1 => [
                           if (uid != null)
