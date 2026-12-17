@@ -28,6 +28,60 @@ void main() {
     expect(composeExperienceBullet(action: ' - '), isEmpty);
   });
 
+  for (final reduceMotion in [false, true]) {
+    testWidgets('guide respects Reduce Motion: $reduceMotion', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 830));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: craftLightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => showCraftExperienceGuide(context),
+                  child: const Text('Open guide'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open guide'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Volunteering'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('What did you do?')),
+        'Helped organise check-in',
+      );
+      final stage = find.byKey(const ValueKey('craft-experience-stage-fade'));
+      expect(tester.widget<FadeTransition>(stage).opacity.value, 1);
+      await tester.tap(find.text('Preview bullet'));
+      await tester.pump();
+      expect(find.text('Review your bullet'), findsOneWidget);
+      final opacity = tester.widget<FadeTransition>(stage).opacity;
+      if (reduceMotion) {
+        expect(opacity.value, 1);
+      } else {
+        expect(opacity.value, lessThan(1));
+        await tester.pump(const Duration(milliseconds: 85));
+        expect(opacity.value, inExclusiveRange(0, 1));
+      }
+      await tester.pumpAndSettle();
+      expect(opacity.value, 1);
+      await tester.tap(find.text('Back to answers'));
+      await tester.pumpAndSettle();
+      expect(find.text('Helped organise check-in'), findsOneWidget);
+    });
+  }
+
   testWidgets('guide edits, saves, reopens and exports the accepted bullet', (
     tester,
   ) async {

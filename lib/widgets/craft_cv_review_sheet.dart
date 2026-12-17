@@ -23,6 +23,12 @@ Future<CraftReviewChoice?> showCraftCvReview(
   useSafeArea: true,
   showDragHandle: true,
   isScrollControlled: true,
+  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: Duration(milliseconds: 225),
+          reverseDuration: Duration(milliseconds: 185),
+        ),
   builder: (sheet) {
     final text = Theme.of(sheet).textTheme;
     final colors = Theme.of(sheet).colorScheme;
