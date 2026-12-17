@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import '../widgets/craft_brand.dart';
 import '../widgets/craft_entry_sheet.dart';
+import '../widgets/craft_experience_guide.dart';
 import '../widgets/craft_editor_panel.dart';
 import 'craft_pdf_screen.dart';
 import '../services/craft_draft_store.dart';
@@ -242,6 +243,29 @@ class _CvFormScreenState extends State<CvFormScreen>
     } finally {
       if (mounted) setState(() => _savingCv = false);
     }
+  }
+
+  Future<void> _openExperienceGuide() async {
+    final bullet = await showCraftExperienceGuide(context);
+    if (!mounted || bullet == null) return;
+    final entry = await showCraftEntrySheet(
+      context,
+      education: false,
+      initial: CraftEntryFields(details: bullet),
+      creating: true,
+    );
+    if (!mounted || entry == null) return;
+    final result = WorkEntry(
+      jobTitle: entry.title,
+      company: entry.organization,
+      start: entry.start,
+      end: entry.end,
+      responsibilities: entry.details.isEmpty ? null : entry.details,
+    );
+    _changeCraftEntry(() {
+      workExperience.add(result);
+      _newCraftEntry = result;
+    });
   }
 
   // ======= DIALOGS =======
@@ -1126,6 +1150,14 @@ class _CvFormScreenState extends State<CvFormScreen>
                           ),
                   ),
                   const SizedBox(height: 16),
+                  if (!keyboardOpen && _craftStep == 1) ...[
+                    OutlinedButton.icon(
+                      onPressed: _openExperienceGuide,
+                      icon: const Icon(Icons.edit_note_outlined),
+                      label: const Text('No work experience yet?'),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (!keyboardOpen)
                     DecoratedBox(
                       decoration: BoxDecoration(

@@ -20,17 +20,24 @@ Future<CraftEntryFields?> showCraftEntrySheet(
   BuildContext context, {
   required bool education,
   CraftEntryFields? initial,
+  bool creating = false,
 }) => showModalBottomSheet<CraftEntryFields>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  builder: (_) => _EntrySheet(education: education, initial: initial),
+  builder: (_) =>
+      _EntrySheet(education: education, initial: initial, creating: creating),
 );
 
 class _EntrySheet extends StatefulWidget {
-  const _EntrySheet({required this.education, this.initial});
+  const _EntrySheet({
+    required this.education,
+    this.initial,
+    required this.creating,
+  });
+  final bool creating;
   final bool education;
   final CraftEntryFields? initial;
 
@@ -239,7 +246,9 @@ class _EntrySheetState extends State<_EntrySheet> {
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                       children: [
                         Text(
-                          widget.initial == null ? 'Add $noun' : 'Edit $noun',
+                          widget.initial == null || widget.creating
+                              ? 'Add $noun'
+                              : 'Edit $noun',
                           style: type.titleLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -351,7 +360,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                           borderRadius: BorderRadius.circular(12),
                           onPressed: _save,
                           child: Text(
-                            widget.initial == null
+                            (widget.initial == null || widget.creating)
                                 ? 'Add $noun'
                                 : 'Save changes',
                             style: TextStyle(
