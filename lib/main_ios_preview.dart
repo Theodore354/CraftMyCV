@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/craft_ios_shell.dart';
 import 'widgets/craft_brand.dart';
+import 'widgets/craft_launch_reveal.dart';
 
 void main() {
   if (!kDebugMode || !const bool.fromEnvironment('CRAFTMYCV_OFFLINE_PREVIEW')) {
@@ -26,7 +27,7 @@ class CraftMyCVPreviewApp extends StatelessWidget {
       builder: (context, child) => Banner(
         message: 'OFFLINE PREVIEW',
         location: BannerLocation.topEnd,
-        child: child ?? const SizedBox.shrink(),
+        child: CraftLaunchReveal(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:cv_helper_app/screens/main_screen.dart';
 import 'package:cv_helper_app/firebase_options.dart';
 import 'package:cv_helper_app/cv_storage.dart';
 import 'package:cv_helper_app/widgets/craft_brand.dart';
+import 'widgets/craft_launch_reveal.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,6 +47,8 @@ class CvHelperApp extends StatelessWidget {
       theme: craftLightTheme,
       darkTheme: craftTheme,
       themeMode: ThemeMode.system,
+      builder: (_, child) =>
+          CraftLaunchReveal(child: child ?? const SizedBox.shrink()),
 
       home: accountServiceAvailable
           ? const AuthWrapper()
