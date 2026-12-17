@@ -4,6 +4,8 @@ import 'package:cv_helper_app/screens/cv_ready_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import '../widgets/craft_brand.dart';
+import '../widgets/craft_cv_review_sheet.dart';
+import '../utils/craft_cv_review.dart';
 import '../widgets/craft_entry_sheet.dart';
 import '../widgets/craft_experience_guide.dart';
 import '../widgets/craft_editor_panel.dart';
@@ -112,6 +114,8 @@ class _CvFormScreenState extends State<CvFormScreen>
     }
     _savedPillTimer?.cancel();
     skillController.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
     super.dispose();
   }
 
@@ -715,6 +719,8 @@ class _CvFormScreenState extends State<CvFormScreen>
   Object? _newCraftEntry;
   final _craftMotion = const Duration(milliseconds: 160);
   final _contactKey = GlobalKey<FormState>();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
 
   void _advanceCraftEditor() {
     if (_craftStep == 0 && !(_contactKey.currentState?.validate() ?? false)) {
@@ -732,7 +738,7 @@ class _CvFormScreenState extends State<CvFormScreen>
       return;
     }
     _addCraftSkill(skillController.text);
-    _openCraftPreview();
+    _openCraftReview();
   }
 
   CvModel _craftSnapshot({bool includePendingSkill = true}) {
@@ -756,6 +762,97 @@ class _CvFormScreenState extends State<CvFormScreen>
       ],
       templateId: widget.initial?.templateId ?? 'default',
     );
+  }
+
+  Future<void> _openCraftReview() async {
+    FocusScope.of(context).unfocus();
+    final choice = await showCraftCvReview(
+      context,
+      reviewCraftCv(_craftSnapshot()),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case CraftReviewPreview():
+        await _openCraftPreview();
+      case CraftReviewFix(:final issue):
+        await _fixReviewIssue(issue);
+    }
+  }
+
+  Future<void> _fixReviewIssue(CraftReviewIssue issue) async {
+    final step = switch (issue.target) {
+      CraftReviewTarget.name || CraftReviewTarget.email => 0,
+      CraftReviewTarget.experienceDetails ||
+      CraftReviewTarget.experienceDates => 1,
+      CraftReviewTarget.educationDates => 2,
+    };
+    setState(() {
+      _craftStepDirection = step < _craftStep ? -1 : 1;
+      _craftStep = step;
+      _newCraftEntry = null;
+    });
+    _queueCraftDraft();
+    _flushCraftDraft();
+    if (step == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _craftStep != 0) return;
+        (issue.target == CraftReviewTarget.name ? _nameFocus : _emailFocus)
+            .requestFocus();
+      });
+      return;
+    }
+    final index = issue.index!;
+    if (step == 1) {
+      final work = workExperience[index];
+      final edited = await showCraftEntrySheet(
+        context,
+        education: false,
+        focus: issue.target == CraftReviewTarget.experienceDates
+            ? CraftEntryFocus.dates
+            : CraftEntryFocus.details,
+        initial: CraftEntryFields(
+          title: work.jobTitle,
+          organization: work.company,
+          start: work.start,
+          end: work.end,
+          details: work.responsibilities ?? '',
+        ),
+      );
+      if (!mounted || edited == null) return;
+      _changeCraftEntry(
+        () => workExperience[index] = WorkEntry(
+          jobTitle: edited.title,
+          company: edited.organization,
+          start: edited.start,
+          end: edited.end,
+          responsibilities: edited.details.isEmpty ? null : edited.details,
+        ),
+      );
+    } else {
+      final school = education[index];
+      final edited = await showCraftEntrySheet(
+        context,
+        education: true,
+        focus: CraftEntryFocus.dates,
+        initial: CraftEntryFields(
+          title: school.degree,
+          organization: school.institution,
+          start: school.start,
+          end: school.end,
+          details: school.description ?? '',
+        ),
+      );
+      if (!mounted || edited == null) return;
+      _changeCraftEntry(
+        () => education[index] = EducationEntry(
+          degree: edited.title,
+          institution: edited.organization,
+          start: edited.start,
+          end: edited.end,
+          description: edited.details.isEmpty ? null : edited.details,
+        ),
+      );
+    }
   }
 
   Future<void> _openCraftPreview() async {
@@ -808,11 +905,13 @@ class _CvFormScreenState extends State<CvFormScreen>
     ValueChanged<String> onChanged, {
     String? Function(String?)? validator,
     TextInputType? keyboard,
+    FocusNode? focusNode,
     String? hint,
     bool last = false,
   }) {
     return TextFormField(
       initialValue: value,
+      focusNode: focusNode,
       onChanged: (next) {
         onChanged(next);
         _queueCraftDraft();
@@ -871,6 +970,7 @@ class _CvFormScreenState extends State<CvFormScreen>
                   fullName,
                   (v) => fullName = v,
                   hint: 'As you want it on your CV',
+                  focusNode: _nameFocus,
                   validator: (v) =>
                       v == null || v.trim().isEmpty ? 'Enter your name' : null,
                 ),
@@ -880,10 +980,8 @@ class _CvFormScreenState extends State<CvFormScreen>
                   (v) => email = v,
                   keyboard: TextInputType.emailAddress,
                   hint: 'you@example.com',
-                  validator: (v) =>
-                      RegExp(
-                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                      ).hasMatch(v?.trim() ?? '')
+                  focusNode: _emailFocus,
+                  validator: (v) => isCraftContactEmail(v ?? '')
                       ? null
                       : 'Enter a valid email address',
                 ),

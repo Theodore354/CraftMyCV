@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import 'craft_brand.dart';
 
+enum CraftEntryFocus { dates, details }
+
 class CraftEntryFields {
   const CraftEntryFields({
     this.title = '',
@@ -21,14 +23,19 @@ Future<CraftEntryFields?> showCraftEntrySheet(
   required bool education,
   CraftEntryFields? initial,
   bool creating = false,
+  CraftEntryFocus? focus,
 }) => showModalBottomSheet<CraftEntryFields>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
   showDragHandle: true,
   useSafeArea: true,
-  builder: (_) =>
-      _EntrySheet(education: education, initial: initial, creating: creating),
+  builder: (_) => _EntrySheet(
+    education: education,
+    initial: initial,
+    creating: creating,
+    focus: focus,
+  ),
 );
 
 class _EntrySheet extends StatefulWidget {
@@ -36,8 +43,10 @@ class _EntrySheet extends StatefulWidget {
     required this.education,
     this.initial,
     required this.creating,
+    this.focus,
   });
   final bool creating;
+  final CraftEntryFocus? focus;
   final bool education;
   final CraftEntryFields? initial;
 
@@ -47,6 +56,7 @@ class _EntrySheet extends StatefulWidget {
 
 class _EntrySheetState extends State<_EntrySheet> {
   final _formKey = GlobalKey<FormState>();
+  final _datesKey = GlobalKey();
   late DateTime? _start = _parse(widget.initial?.start ?? '');
   late DateTime? _end = _parse(widget.initial?.end ?? '');
   late bool _present = widget.initial?.end == 'Present';
@@ -89,6 +99,17 @@ class _EntrySheetState extends State<_EntrySheet> {
       (value) => name.startsWith(value.toLowerCase()),
     );
     return month < 0 ? null : DateTime(int.parse(match[2]!), month + 1);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.focus == CraftEntryFocus.dates) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _datesKey.currentContext;
+        if (mounted && target != null) Scrollable.ensureVisible(target);
+      });
+    }
   }
 
   @override
@@ -196,9 +217,11 @@ class _EntrySheetState extends State<_EntrySheet> {
     TextEditingController controller,
     String label, {
     bool optional = false,
+    bool autofocus = false,
     String? hint,
   }) => TextFormField(
     controller: controller,
+    autofocus: autofocus,
     decoration: craftFieldDecoration(context, label, hint: hint),
     minLines: optional ? 2 : 1,
     maxLines: optional ? 4 : 1,
@@ -276,6 +299,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                         const SizedBox(height: 18),
                         Text(
                           'Dates',
+                          key: _datesKey,
                           style: type.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -346,6 +370,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                           'Details (optional)',
                           optional: true,
                           hint: 'Put each achievement on its own line.',
+                          autofocus: widget.focus == CraftEntryFocus.details,
                         ),
                       ],
                     ),

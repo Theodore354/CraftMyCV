@@ -73,12 +73,17 @@ class _CraftEditorPanelState extends State<CraftEditorPanel> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      widget.itemCount == 0
-                          ? 'None added'
-                          : '${widget.itemCount} added',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
+                    Flexible(
+                      child: Text(
+                        widget.itemCount == 0
+                            ? 'None added'
+                            : '${widget.itemCount} added',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
